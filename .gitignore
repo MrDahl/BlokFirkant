@@ -5,3 +5,4 @@ android/
 *.keystore
 *.jks
 *.apk
+!apk/block-blast-fair.apk

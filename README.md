@@ -11,8 +11,8 @@ Et gratis blokspil på dansk uden reklamer, sporing eller konto. Virker offline 
 
 ## Hent og spil
 
-- **Android:** Hent APK-filen under [Releases](https://github.com/MrDahl/BlockBlastFair/releases), og åbn den på telefonen. Kræver Android 7 eller nyere. Appen har ingen internet-tilladelse.
-- **Browser:** Hent [`block-blast-fair.html`](block-blast-fair.html), og åbn den. Hele spillet er i den ene fil.
+- **Android:** Hent [`block-blast-fair.apk`](https://github.com/MrDahl/BlockBlastFair/raw/main/apk/block-blast-fair.apk), og åbn den på telefonen. Kræver Android 7 eller nyere. Appen har ingen internet-tilladelse.
+- **Browser:** Hent [`block-blast-fair.html`](https://github.com/MrDahl/BlockBlastFair/blob/main/block-blast-fair.html) med download-knappen på filens side, og åbn den. Hele spillet er i den ene fil.
 
 ## Hvad betyder "fair"?
 
@@ -57,7 +57,8 @@ Spillet er ren HTML, CSS og JavaScript uden afhængigheder.
 |---|---|
 | `www/` | Webudgaven med manifest og service worker, så den kan installeres og bruges offline |
 | `block-blast-fair.html` | Samme spil som én fil uden manifest og service worker |
-| `android-mini/` | Lille Android-skal og `build.sh`, der bygger APK'en i Releases |
+| `android-mini/` | Lille Android-skal og `build.sh`, der bygger APK'en |
+| `apk/` | Den færdige, signerede APK |
 | `package.json`, `capacitor.config.json` | Alternativ opsætning med Capacitor |
 
 Ændrer du spillet i `www/index.html`, så opdatér også `block-blast-fair.html`, og hæv `CACHE_NAME` i `www/sw.js`. Hæv `SEED_RULES`, hvis brikker, vægte eller uddeling ændres.
