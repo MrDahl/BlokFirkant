@@ -1,0 +1,53 @@
+name: Byg Android APK
+
+# Startes kun manuelt. Denne APK signeres med en midlertidig nøgle og kan derfor
+# ikke opdatere APK'en fra Releases (den bygges med android-mini/build.sh).
+on:
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Hent kildekode
+        uses: actions/checkout@v4
+
+      - name: Opsæt Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Opsæt Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Installer Capacitor afhængigheder
+        run: npm install
+
+      - name: Generér og synkronisér Android-projekt
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Accepter Android SDK-licenser
+        run: |
+          SDK_MGR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDK_MGR" ]; then
+            yes | "$SDK_MGR" --licenses > /dev/null 2>&1 || true
+          fi
+
+      - name: Byg installerbar APK (assembleDebug)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK som artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlockBlastFair-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk

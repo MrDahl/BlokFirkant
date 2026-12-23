@@ -1,0 +1,22 @@
+{
+  "name": "block-blast-fair",
+  "version": "1.4.2",
+  "private": true,
+  "description": "Fair og reklamefri Block Blast-klon pakket til Android med Capacitor 8.",
+  "scripts": {
+    "cap:add": "npx cap add android",
+    "cap:sync": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/core": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MrDahl/BlockBlastFair.git"
+  }
+}
