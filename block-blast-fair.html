@@ -167,10 +167,6 @@
     color: var(--accent);
     background: rgba(56, 189, 248, 0.08);
   }
-  #gainBtn {
-    font-size: 11px;
-    font-variant-numeric: tabular-nums;
-  }
   @media (max-width: 400px) {
     .brand-logo { display: none; }
   }
@@ -281,7 +277,7 @@
 
   .board {
     position: relative;
-    width: min(100%, 408px, calc(100dvh - 285px));
+    width: min(100%, 408px, calc(100dvh - 305px));
     max-height: 100%;
     aspect-ratio: 1 / 1;
     background: var(--surface);
@@ -311,7 +307,7 @@
     background: var(--cell-empty);
     border-radius: var(--radius-tile);
     border: 1px solid var(--cell-border);
-    transition: transform 0.14s ease, box-shadow 0.12s ease, background-color 0.12s ease, opacity 0.12s ease;
+    /* Ingen transitions her: de får hele brættet til at blive malet om i mange billeder */
     overflow: hidden;
   }
 
@@ -322,7 +318,7 @@
       inset 0 -3px 0 rgba(0, 0, 0, 0.24),
       inset 0 1px 0 rgba(255, 255, 255, 0.36);
   }
-  .cell.filled::before {
+  .cell.filled::before, .ghost-tile::before {
     content: "";
     position: absolute;
     left: 11%;
@@ -361,18 +357,40 @@
     will-change: transform, opacity;
   }
 
-  .cell.preview-place {
-    background-color: var(--pc) !important;
-    opacity: 0.58;
-    border-color: rgba(255, 255, 255, 0.55);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35), 0 0 10px var(--pc);
+  /* Forhåndsvisning under træk. Alt ligger som færdige lag over brættet, og kun transform og
+     opacity ændres. Så skal telefonen ikke male et eneste felt om, mens man leder efter plads. */
+  #previewLayer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
   }
-
-  .cell.preview-clear {
-    background-color: var(--clear-glow, #38bdf8) !important;
-    opacity: 1;
-    border-color: rgba(255, 255, 255, 0.75);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), 0 0 14px var(--clear-glow, #38bdf8);
+  /* 0.004 er usynligt, men får grafikchippen til at gøre laget klar på forhånd */
+  .line-mark, .place-mark {
+    position: absolute;
+    opacity: 0.004;
+    will-change: opacity;
+  }
+  .line-mark {
+    display: none;
+    border-radius: var(--radius-tile);
+    box-shadow: 0 0 14px var(--mark);
+  }
+  .line-mark.ready { display: block; }
+  .line-mark.on { opacity: 1; }
+  .line-mark .ghost-tile {
+    --tc: var(--mark);
+    will-change: auto;
+    outline: 1.5px solid rgba(255, 255, 255, 0.75);
+    outline-offset: -1px;
+  }
+  .place-mark { left: 0; top: 0; will-change: transform, opacity; }
+  .place-mark.on { opacity: 0.55; }
+  .place-mark div {
+    position: absolute;
+    border-radius: var(--radius-tile);
+    background: var(--mark);
+    border: 1px solid rgba(255, 255, 255, 0.8);
   }
 
   .cell.proof-ghost {
@@ -638,10 +656,35 @@
   }
 
   /* Solver status line */
-  .solver-bar {
+  .bottom-row {
     margin-top: auto;
-    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+  }
+  .undo-btn { flex-shrink: 0; height: 36px; }
+  .undo-btn.off { color: var(--text-dim); border-color: rgba(255, 255, 255, 0.05); }
+  .undo-btn.off svg { opacity: 0.55; }
+  .undo-count {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--accent);
+    color: #0b1220;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 18px;
     text-align: center;
+  }
+  .undo-btn.off .undo-count { background: #2b364c; color: var(--text-dim); }
+  .undo-count.bump { animation: popNum 0.35s ease; }
+
+  .solver-bar {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
     font-size: 11px;
     color: var(--text-dim);
     min-height: 16px;
@@ -649,8 +692,13 @@
     font-variant-numeric: tabular-nums;
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 6px;
+  }
+  #solverText {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .solver-bar .dot {
     width: 6px;
@@ -911,6 +959,182 @@
     overflow-wrap: anywhere;
   }
 
+  /* ---- Brikdesigns. Kun flisernes udseende: hvert design er et lag oven på flisens farve (--tc) ---- */
+  .ghost-tile { overflow: hidden; }
+  .mini-tile { border-radius: 23%; }
+  [data-skin] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile) { background-origin: border-box; }
+  [data-skin] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  [data-skin]:where(:not([data-skin="klassisk"])) :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    border-radius: 0;
+    background: none;
+    pointer-events: none;
+  }
+  [data-skin="juvel"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile) {
+    border-radius: 4%;
+    background-image: conic-gradient(from -45deg, rgba(255,255,255,.5) 0 25%, rgba(0,0,0,.1) 0 50%, rgba(0,0,0,.42) 0 75%, rgba(255,255,255,.16) 0);
+    box-shadow: none; border-color: rgba(255,255,255,.25);
+  }
+  [data-skin="juvel"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile)::before { inset: 22%; transform: rotate(45deg); background: linear-gradient(90deg, rgba(255,255,255,.75), rgba(255,255,255,.12) 55%, rgba(0,0,0,.12)), var(--tc); }
+  [data-skin="trae"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile) {
+    border-radius: 10%;
+    background-image: radial-gradient(ellipse 16% 24% at 68% 58%, rgba(50,22,6,.5) 0 30%, rgba(50,22,6,.12) 45%, rgba(50,22,6,.3) 60%, transparent 75%), repeating-linear-gradient(93deg, rgba(50,22,6,.26) 0 3%, transparent 5% 13%, rgba(50,22,6,.14) 15% 17%, transparent 19% 27%);
+    box-shadow: inset 0 1px 0 rgba(255,235,200,.5), inset 0 -3px 0 rgba(40,16,4,.38); border-color: rgba(50,22,6,.5);
+  }
+  [data-skin="slik"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile) {
+    border-radius: 34%;
+    background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.55) 0 12.5%, transparent 12.5% 25%);
+    box-shadow: inset 0 -3px 3px rgba(0,0,0,.22), inset 0 2px 3px rgba(255,255,255,.7); border-color: transparent;
+  }
+  [data-skin="slik"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile)::before { inset: 9% 16% 62% 16%; border-radius: 50%; background: rgba(255,255,255,.6); }
+  [data-skin="neon"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile) {
+    border-radius: 18%;
+    background-image: linear-gradient(#0a0d18, #0a0d18);
+    box-shadow: inset 0 0 0 2px var(--tc), inset 0 0 9px var(--tc), 0 0 7px var(--tc); border-color: transparent;
+  }
+  [data-skin="neon"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile)::before { inset: 32%; border-radius: 25%; background: linear-gradient(rgba(255,255,255,.45), rgba(255,255,255,.45)), var(--tc); box-shadow: 0 0 8px var(--tc); }
+  [data-skin="pixel"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile) {
+    border-radius: 0;
+    background-image: linear-gradient(rgba(255,255,255,.85), rgba(255,255,255,.85)), linear-gradient(rgba(255,255,255,.42), rgba(255,255,255,.42)), linear-gradient(rgba(255,255,255,.42), rgba(255,255,255,.42)), linear-gradient(rgba(0,0,0,.38), rgba(0,0,0,.38)), linear-gradient(rgba(0,0,0,.38), rgba(0,0,0,.38));
+    background-size: 14% 14%, 100% 14%, 14% 100%, 100% 14%, 14% 100%; background-position: 29% 29%, 0 0, 0 0, 0 100%, 100% 0; background-repeat: no-repeat;
+    box-shadow: none; border-color: rgba(0,0,0,.5);
+  }
+  [data-skin="byggeklods"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile) {
+    border-radius: 7%;
+    background-image: linear-gradient(rgba(255,255,255,.12), rgba(0,0,0,.08));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 0 rgba(0,0,0,.3); border-color: rgba(0,0,0,.18);
+  }
+  [data-skin="byggeklods"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile)::before { inset: 21%; border-radius: 50%; background: linear-gradient(rgba(255,255,255,.3), rgba(255,255,255,.05)), var(--tc); box-shadow: 0 2px 3px rgba(0,0,0,.45), inset 0 1px 1px rgba(255,255,255,.7); }
+  [data-skin="glas"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile) {
+    border-radius: 20%;
+    background-image: linear-gradient(140deg, rgba(255,255,255,.6), rgba(255,255,255,.05) 42%, rgba(8,14,28,.5));
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.5), inset 0 0 7px rgba(255,255,255,.35); border-color: transparent;
+  }
+  [data-skin="glas"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile)::before { background: linear-gradient(118deg, transparent 52%, rgba(255,255,255,.5) 53% 62%, transparent 63% 67%, rgba(255,255,255,.32) 68% 71%, transparent 72%); }
+  [data-skin="metal"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile) {
+    border-radius: 10%;
+    background-image: linear-gradient(155deg, rgba(255,255,255,.65), transparent 38%, rgba(255,255,255,.22) 58%, rgba(0,0,0,.4)), repeating-linear-gradient(0deg, rgba(0,0,0,.1) 0 2%, transparent 2% 5%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -2px 0 rgba(0,0,0,.4); border-color: rgba(0,0,0,.35);
+  }
+  [data-skin="metal"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile)::before { background: radial-gradient(circle at 18% 18%, rgba(20,24,34,.75) 0 6%, transparent 8%), radial-gradient(circle at 82% 18%, rgba(20,24,34,.75) 0 6%, transparent 8%), radial-gradient(circle at 18% 82%, rgba(20,24,34,.75) 0 6%, transparent 8%), radial-gradient(circle at 82% 82%, rgba(20,24,34,.75) 0 6%, transparent 8%); }
+  [data-skin="is"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile) {
+    border-radius: 16%;
+    background-image: linear-gradient(28deg, transparent 46%, rgba(255,255,255,.9) 47% 49%, transparent 50%), linear-gradient(112deg, transparent 60%, rgba(255,255,255,.75) 61% 63%, transparent 64%), linear-gradient(75deg, transparent 27%, rgba(255,255,255,.5) 28% 30%, transparent 31%), linear-gradient(160deg, rgba(255,255,255,.75), transparent 45%, rgba(10,60,120,.28));
+    box-shadow: inset 0 0 5px rgba(255,255,255,.9); border-color: rgba(255,255,255,.65);
+  }
+  [data-skin="strik"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile) {
+    border-radius: 18%;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 16' preserveAspectRatio='none'%3E%3Cpath d='M1 1 9 9V16L1 8zM19 1 11 9V16L19 8z' fill='white' fill-opacity='.38'/%3E%3Cpath d='M1 8 9 16M19 8 11 16' stroke='black' stroke-opacity='.4' stroke-width='1.6'/%3E%3C/svg%3E");
+    background-size: 33.34% 25%;
+    box-shadow: inset 0 0 4px rgba(0,0,0,.35); border-color: transparent;
+  }
+  [data-skin="gaver"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile) {
+    border-radius: 10%;
+    background-image: linear-gradient(90deg, transparent 40%, rgba(255,240,200,.95) 40% 60%, transparent 60%), linear-gradient(transparent 40%, rgba(255,240,200,.95) 40% 60%, transparent 60%), radial-gradient(circle at 20% 20%, rgba(255,255,255,.55) 0 5%, transparent 7%), radial-gradient(circle at 80% 80%, rgba(255,255,255,.55) 0 5%, transparent 7%), radial-gradient(circle at 80% 20%, rgba(255,255,255,.55) 0 5%, transparent 7%), radial-gradient(circle at 20% 80%, rgba(255,255,255,.55) 0 5%, transparent 7%);
+    box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); border-color: rgba(255,255,255,.2);
+  }
+  [data-skin="gaver"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile)::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='%23ffd76a' stroke='%238a5a10' stroke-width='1.4' stroke-linejoin='round'%3E%3Cpath d='M20 20C12 8 5 12 7 19s8 5 13 1zM20 20c8-12 15-8 13-1s-8 5-13 1z'/%3E%3Ccircle cx='20' cy='20' r='3.6'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100%; }
+  [data-skin="kugler"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile) {
+    border-radius: 50%;
+    background-image: radial-gradient(circle at 34% 27%, rgba(255,255,255,.95) 0 6%, rgba(255,255,255,.35) 20%, transparent 42%), radial-gradient(circle at 45% 42%, transparent 42%, rgba(0,0,0,.5) 74%);
+    box-shadow: 0 2px 4px rgba(0,0,0,.4); border-color: transparent;
+  }
+  [data-skin="lava"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile) {
+    border-radius: 12%;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' preserveAspectRatio='none'%3E%3Cg fill='%232a1c20' stroke='%234a3238' stroke-width='1'%3E%3Cpath d='M0 0H17L13 11 0 15z'/%3E%3Cpath d='M21 0H40V10L27 15 17 10z'/%3E%3Cpath d='M0 19 14 15 19 25 9 32 0 29z'/%3E%3Cpath d='M18 14 26 19 40 14V27L28 30 23 25z'/%3E%3Cpath d='M0 33 9 36 20 29 26 34 24 40H0z'/%3E%3Cpath d='M30 34 40 31V40H28z'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 100% 100%;
+    box-shadow: inset 0 0 5px var(--tc), 0 0 5px var(--tc); border-color: transparent;
+  }
+  [data-skin="papir"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile) {
+    border-radius: 3%;
+    background-image: linear-gradient(135deg, rgba(255,255,255,.6) 0 33%, rgba(0,0,0,.28) 33%, transparent 45%), linear-gradient(315deg, rgba(0,0,0,.24) 0 30%, transparent 30%);
+    box-shadow: 0 1px 2px rgba(0,0,0,.35); border-color: rgba(255,255,255,.3);
+  }
+  [data-skin="mosaik"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile) {
+    border-radius: 6%;
+    background-image: linear-gradient(90deg, transparent 47%, rgba(12,16,26,.8) 47% 53%, transparent 53%), linear-gradient(transparent 47%, rgba(12,16,26,.8) 47% 53%, transparent 53%), conic-gradient(rgba(255,255,255,.38) 0 25%, rgba(0,0,0,.2) 0 50%, rgba(255,255,255,.14) 0 75%, rgba(0,0,0,.36) 0);
+    box-shadow: none; border-color: rgba(12,16,26,.6);
+  }
+  [data-skin="monster"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile) {
+    border-radius: 28%;
+    background-image: linear-gradient(rgba(255,255,255,.22), transparent 50%, rgba(0,0,0,.18));
+    box-shadow: inset 0 -3px 0 rgba(0,0,0,.22); border-color: rgba(0,0,0,.15);
+  }
+  [data-skin="monster"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile)::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='13' cy='16' r='6' fill='white'/%3E%3Ccircle cx='27' cy='16' r='6' fill='white'/%3E%3Ccircle cx='14.5' cy='17' r='2.8' fill='%231a2030'/%3E%3Ccircle cx='25.5' cy='17' r='2.8' fill='%231a2030'/%3E%3Cpath d='M12 26q8 8 16 0z' fill='%231a2030'/%3E%3Cpath d='M16 26.5h3v3z' fill='white'/%3E%3C/svg%3E") center / 100% 100%; }
+  [data-skin="blomst"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile) {
+    border-radius: 24%;
+    background-image: linear-gradient(rgba(255,255,255,.1), rgba(0,0,0,.14));
+    box-shadow: inset 0 -2px 0 rgba(0,0,0,.2); border-color: rgba(255,255,255,.2);
+  }
+  [data-skin="blomst"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile)::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='white' fill-opacity='.93'%3E%3Ccircle cx='20' cy='11.5' r='6.4'/%3E%3Ccircle cx='28' cy='17.4' r='6.4'/%3E%3Ccircle cx='25' cy='26.9' r='6.4'/%3E%3Ccircle cx='15' cy='26.9' r='6.4'/%3E%3Ccircle cx='12' cy='17.4' r='6.4'/%3E%3C/g%3E%3Ccircle cx='20' cy='20' r='5' fill='%23ffc93c'/%3E%3C/svg%3E") center / 100% 100%; }
+  [data-skin="chokolade"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile) {
+    border-radius: 9%;
+    background-image: linear-gradient(145deg, rgba(255,235,215,.4), transparent 45%, rgba(20,6,0,.4));
+    box-shadow: inset 0 1px 0 rgba(255,230,205,.4), inset 0 -2px 0 rgba(20,6,0,.5); border-color: rgba(20,6,0,.4);
+  }
+  [data-skin="chokolade"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile)::before { inset: 19%; border-radius: 10%; background: linear-gradient(145deg, rgba(20,6,0,.3), rgba(255,235,215,.22)), var(--tc); box-shadow: inset 0 1px 2px rgba(20,6,0,.55), 0 1px 0 rgba(255,235,215,.35); }
+  [data-skin="stjerne"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile) {
+    border-radius: 22%;
+    background-image: radial-gradient(circle at 50% 45%, rgba(255,255,255,.3), transparent 60%), linear-gradient(rgba(8,10,40,.15), rgba(8,10,40,.5));
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); border-color: transparent;
+  }
+  [data-skin="stjerne"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile)::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 7l3.9 8.3 9.1 1.1-6.7 6.2 1.8 9L20 27.100l-8.100 4.500 1.800-9L7 16.400l9.100-1.100z' fill='%23fff3b8' stroke='%23ffc93c' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100%; }
+  .cell.filled.dead { --tc: #3a4358 !important; }
+
+
+  /* Menu */
+  .modal-card { max-height: calc(100dvh - 24px); overflow-y: auto; }
+  .modal-card.scroll { padding: 18px 16px; gap: 12px; }
+  .menu-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    text-align: left;
+  }
+  .skin-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+  .skin-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 62px;
+    padding: 0;
+    border-radius: 11px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #1e2636;
+    color: var(--text);
+    font: inherit;
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .skin-btn[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .speed-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .speed-row button {
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .speed-row button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+
   @media (prefers-reduced-motion: reduce) {
     .board.shake, .grace-dots.last .grace-dot.lit { animation: none; }
   }
@@ -931,8 +1155,10 @@
         <button id="modeBtn" class="pill-btn mode-fair" type="button" title="Skift solver-tilstand">
           <span id="modeLabel">Fair</span>
         </button>
-        <button id="gainBtn" class="icon-btn" type="button" aria-label="Trækfart" title="Trækfart"></button>
         <button id="muteBtn" class="icon-btn" type="button" aria-label="Lyd til/fra" title="Lyd til/fra"></button>
+        <button id="menuBtn" class="icon-btn" type="button" aria-label="Menu" title="Menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
         <button id="resetBtn" class="icon-btn" type="button" aria-label="Nyt spil" title="Nyt spil">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
@@ -963,6 +1189,7 @@
 
   <main class="board-wrap">
     <div id="board" class="board" aria-label="8 gange 8 spillebræt">
+      <div id="previewLayer"></div>
       <div id="fxLayer"></div>
     </div>
   </main>
@@ -988,9 +1215,16 @@
       </div>
     </div>
 
-    <div id="solverBar" class="solver-bar">
-      <span class="dot"></span>
-      <span id="solverText">Solver klar</span>
+    <div class="bottom-row">
+      <div id="solverBar" class="solver-bar">
+        <span class="dot"></span>
+        <span id="solverText">Solver klar</span>
+      </div>
+      <button id="undoBtn" class="pill-btn undo-btn off" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+        Fortryd
+        <span id="undoCount" class="undo-count">1</span>
+      </button>
     </div>
   </footer>
 </div>
@@ -1025,11 +1259,23 @@
     </div>
     <div id="proofNote" class="proof-note"></div>
     <div class="modal-actions">
+      <button id="goUndoBtn" class="btn-main" type="button">Fortryd sidste brik</button>
       <button id="showProofBtn" class="btn-sec" type="button">Se bevis (3 trin)</button>
       <button id="shareBtn" class="btn-plain" type="button">Udfordr en ven</button>
       <button id="sameCodeBtn" class="btn-plain" type="button">Samme kode igen</button>
       <button id="playAgainBtn" class="btn-main" type="button">Nyt tilfældigt spil</button>
     </div>
+  </div>
+</div>
+
+<div id="menuModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+  <div class="modal-card scroll">
+    <h2 id="menuTitle" class="modal-title">Menu</h2>
+    <div class="menu-label">Brikdesign</div>
+    <div id="skinGrid" class="skin-grid"></div>
+    <div class="menu-label">Trækfart</div>
+    <div id="speedRow" class="speed-row"></div>
+    <button id="menuCloseBtn" class="btn-main" type="button">Færdig</button>
   </div>
 </div>
 
@@ -1054,7 +1300,7 @@
   "use strict";
 
   // ---------------------------------------------------------------------------
-  // 1. Storage (KUN highscoreV2, fairMode, muted, dragGain, codes og savedGame)
+  // 1. Storage (KUN highscoreV2, fairMode, muted, dragGain, skin, codes og savedGame)
   // ---------------------------------------------------------------------------
   const Store = {
     get(key, fallback) {
@@ -1080,6 +1326,7 @@
   let highScore = parseInt(Store.get("highscoreV2", "0"), 10) || 0;
   let fairMode = Store.get("fairMode", "fair") === "always" ? "always" : "fair";
   let muted = Store.get("muted", "0") === "1";
+  let skinId = Store.get("skin", "klassisk");
 
   // Trækfart ved touch: hvor langt brikken flytter sig i forhold til fingeren
   const DRAG_GAINS = [1, 1.4, 1.7, 2]; // 1,4 er målt på originalen
@@ -1089,17 +1336,31 @@
   // ---------------------------------------------------------------------------
   // 2. Palette & 37 klassiske Block Blast brikker
   // ---------------------------------------------------------------------------
-  const COLORS = [
-    "",         // 0 = tom
-    "#38bdf8",  // 1 cyan
-    "#34d399",  // 2 smaragd
-    "#fbbf24",  // 3 rav / guld
-    "#fb7185",  // 4 koral / rose
-    "#a78bfa",  // 5 ametyst
-    "#fb923c",  // 6 orange
-    "#60a5fa",  // 7 safir
-    "#f472b6"   // 8 pink
-  ];
+  // Brikdesigns: [id, navn, farverne 1-8]. Udseendet står i CSS under [data-skin="id"].
+  const SKINS = [
+    ["klassisk", "Klassisk", ["#38bdf8", "#34d399", "#fbbf24", "#fb7185", "#a78bfa", "#fb923c", "#60a5fa", "#f472b6"]],
+    ["juvel", "Juvel", ["#22d3ee", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#f97316", "#3b82f6", "#ec4899"]],
+    ["trae", "Træ", ["#c98d54", "#a86b3a", "#deb06f", "#9a5b34", "#b97a4a", "#d39a4e", "#8c6a48", "#c47748"]],
+    ["slik", "Slik", ["#5ad1f5", "#6fdc8c", "#ffc845", "#ff6b81", "#b48cff", "#ff9a4d", "#6fa8ff", "#ff7ac8"]],
+    ["neon", "Neon", ["#00e5ff", "#39ff88", "#ffe600", "#ff3860", "#b26bff", "#ff8a00", "#4d8dff", "#ff4fd8"]],
+    ["pixel", "Pixel", ["#29adff", "#00c853", "#ffcc00", "#ff3355", "#9b6bdf", "#ff8f1f", "#4a6cff", "#ff77a8"]],
+    ["byggeklods", "Byggeklods", ["#1fa3dc", "#2fa84f", "#f7c600", "#d9302c", "#8456b8", "#f58220", "#2b62c4", "#ee7fae"]],
+    ["glas", "Glas", ["#4cc9f0", "#4ade80", "#fcd34d", "#f87171", "#a78bfa", "#fdba74", "#60a5fa", "#f9a8d4"]],
+    ["metal", "Metal", ["#8fb3c7", "#8aa88f", "#d4a93a", "#b5654a", "#9a93b5", "#c98148", "#7f93b3", "#bf8f98"]],
+    ["is", "Is", ["#7dd3f5", "#8fe3e0", "#b7dcf7", "#a5bff0", "#b9b4f2", "#93cfe8", "#79b4ee", "#cfc3f0"]],
+    ["strik", "Strik", ["#3f8fb0", "#4f9a6b", "#d9a441", "#c1443f", "#7d5a99", "#d67b45", "#4a69a8", "#c9688f"]],
+    ["gaver", "Gaver", ["#2a86b8", "#1f8a4c", "#c98a1b", "#c62f3b", "#7a4bb0", "#d8622b", "#3157b5", "#c43d7f"]],
+    ["kugler", "Kugler", ["#2cc4ee", "#2fcf7f", "#ffc21f", "#ff4d63", "#9a6bff", "#ff8b2b", "#4a86ff", "#ff63b8"]],
+    ["lava", "Lava", ["#ff7a1a", "#ff4d2e", "#ffb300", "#ff2f55", "#ff9340", "#ff6a00", "#ffd23f", "#ff5c8a"]],
+    ["papir", "Papir", ["#8fd3e8", "#a8dba8", "#f7dc8f", "#f5a6a0", "#c4b2e6", "#f7c08f", "#a3bff0", "#f3b3d1"]],
+    ["mosaik", "Mosaik", ["#1fb6c9", "#2f9e6e", "#e0a526", "#d1495b", "#7768ae", "#e07a3f", "#2f6fb5", "#c65b8f"]],
+    ["monster", "Monster", ["#3ec6f0", "#5fd068", "#ffc93c", "#ff6b6b", "#a57bff", "#ff9b45", "#5c8dff", "#ff7fc4"]],
+    ["blomst", "Blomst", ["#5bbad6", "#6dbb74", "#e8a93a", "#e0607e", "#9b7fd1", "#ea8a4e", "#6f93dd", "#dd6fb0"]],
+    ["chokolade", "Chokolade", ["#7b4526", "#5a2f1a", "#d9b48a", "#8f5a36", "#b9835a", "#6a3a22", "#efdcc0", "#a0673f"]],
+    ["stjerne", "Stjerne", ["#2f7fd1", "#2a9d8f", "#c98a2b", "#b83b6f", "#6d4bc9", "#c9622f", "#3a55c9", "#a14bb8"]]
+  ].map(([id, name, colors]) => ({ id, name, colors }));
+  // I DOM'en bruges CSS-variabler, så alle synlige brikker skifter farve sammen med designet
+  const cssColor = v => `var(--c${v})`;
 
   const RAW_SHAPES = [
     ["s1",   4.0, [[0,0]]],
@@ -1609,6 +1870,52 @@
     cellEls.push(row);
   }
 
+  // Designet sættes kun på de felter, hvor der er brikker. Resten af spillet er uændret.
+  const skinAreas = ["board", "tray", "dragLayer", "proofSlots"].map(id => document.getElementById(id));
+  const currentSkin = () => SKINS.find(k => k.id === skinId) || SKINS[0];
+
+  function paintSkin(el, skin) {
+    el.dataset.skin = skin.id;
+    skin.colors.forEach((c, i) => el.style.setProperty(`--c${i + 1}`, c));
+  }
+
+  function applySkin() {
+    skinAreas.forEach(el => paintSkin(el, currentSkin()));
+    document.querySelectorAll(".skin-btn").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.skin === currentSkin().id)));
+  }
+
+  function setSkin(id) {
+    skinId = id;
+    Store.set("skin", id);
+    applySkin();
+  }
+
+  // Ved ryddet plade: et tilfældigt andet design, men ikke et af de seneste
+  const recentSkins = [];
+  let skinTimer = null;
+  function nextSkin() {
+    recentSkins.push(currentSkin().id);
+    if (recentSkins.length > 8) recentSkins.shift();
+    const pool = SKINS.filter(k => !recentSkins.includes(k.id));
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function changeSkinAfterClear(skin) {
+    Store.set("skin", skin.id);
+    clearTimeout(skinTimer);
+    skinTimer = setTimeout(() => {
+      setSkin(skin.id);
+      if (reduceMotion.matches) return;
+      slotEls.forEach((slot, i) => {
+        const piece = slot.firstElementChild;
+        if (piece) piece.animate([
+          { transform: "rotateY(90deg) scale(1.15)" },
+          { transform: "none" }
+        ], { duration: 260, delay: i * 50, easing: "ease-out", fill: "backwards" });
+      });
+    }, 420); // når linjerne er sprængt i det gamle design
+  }
+
   let toastTimer = null;
   function showToast(msg) {
     toastEl.textContent = msg;
@@ -1643,12 +1950,22 @@
   let isGameOver = false;
   let trioClears = 0; // hvor mange brikker i denne runde der har ryddet linjer
   let bestMove = 0;
+
+  // Fortryd: optjenes, og gælder kun den seneste brik. undoState er spillet lige før den brik,
+  // eller null, når den ikke må fortrydes. undoBlock husker hvorfor, så knappen kan forklare det.
+  const UNDO_START = 1;
+  const UNDO_MAX = 2;
+  let undos = UNDO_START;
+  let undosUsed = 0;
+  let undoState = null;
+  let undoBlock = "start";
   let gameCode = randomCode(); // alle spil har en kode, så ethvert spil kan blive en dyst
   let roundNo = 0;
   let isDuel = false;          // startet med en indtastet kode: altid i Fair-tilstand
   let fairAllGame = true;      // kun spil i ren Fair-tilstand kan sammenlignes
   let gameOverTimer = null;
   let lastAttempt = 1;
+  let bestBeforeGameOver = 0;
 
   // Bevis-data for nuværende runde (trio af 3 brikker)
   let roundStartBoard = null;
@@ -1705,23 +2022,26 @@
     return { fullRows, fullCols };
   }
 
+  const shownCells = new Array(64).fill(-1);
   function renderBoard(g = grid, popCells = null) {
     const popSet = popCells ? new Set(popCells.map(([r, c]) => r * 8 + c)) : null;
     for (let r = 0; r < 8; r++) {
       for (let c = 0; c < 8; c++) {
         const el = cellEls[r][c];
         const v = g[r][c];
+        const pop = !!popSet && popSet.has(r * 8 + c);
+        // Rør kun de felter, der faktisk er ændret
+        if (!pop && shownCells[r * 8 + c] === v && !el.firstChild && el.className === (v ? "cell filled" : "cell")) continue;
+        shownCells[r * 8 + c] = v;
         el.className = "cell";
         el.innerHTML = "";
         el.style.removeProperty("--tc");
-        el.style.removeProperty("--pc");
         el.style.removeProperty("--pg");
-        el.style.removeProperty("--clear-glow");
         el.style.removeProperty("transition-delay");
         if (v !== 0) {
           el.classList.add("filled");
-          el.style.setProperty("--tc", COLORS[v]);
-          if (popSet && popSet.has(r * 8 + c)) el.classList.add("pop-in");
+          el.style.setProperty("--tc", cssColor(v));
+          if (pop) el.classList.add("pop-in");
         }
       }
     }
@@ -1734,14 +2054,13 @@
     wrap.style.gridTemplateRows = `repeat(${piece.shape.rows}, ${tilePx}px)`;
     wrap.style.gap = tilePx <= 11 ? "2px" : "3px";
     const occ = new Set(piece.shape.cells.map(([r, c]) => r * 8 + c));
-    const colHex = COLORS[piece.color];
+    const colHex = cssColor(piece.color);
     for (let r = 0; r < piece.shape.rows; r++) {
       for (let c = 0; c < piece.shape.cols; c++) {
         const t = document.createElement("div");
         if (occ.has(r * 8 + c)) {
           t.className = "mini-tile";
           t.style.setProperty("--tc", colHex);
-          t.style.borderRadius = tilePx <= 11 ? "3px" : "5px";
         } else {
           t.className = "mini-empty";
         }
@@ -1819,6 +2138,24 @@
     graceDotEls.forEach((dot, idx) => {
       dot.classList.toggle("lit", combo > 0 && idx < left);
     });
+    renderUndo();
+  }
+
+  const undoBtn = document.getElementById("undoBtn");
+  const undoCountEl = document.getElementById("undoCount");
+  const goUndoBtn = document.getElementById("goUndoBtn");
+  const canUndo = () => !!undoState && undos > 0 && !proofMode;
+
+  function renderUndo() {
+    const n = String(undos);
+    if (undoCountEl.textContent !== n) {
+      undoCountEl.textContent = n;
+      undoCountEl.classList.remove("bump");
+      void undoCountEl.offsetWidth;
+      undoCountEl.classList.add("bump");
+    }
+    undoBtn.classList.toggle("off", !canUndo());
+    undoBtn.setAttribute("aria-label", `Fortryd sidste brik, ${undos} tilbage`);
   }
 
   function updateSolverStatus(meta) {
@@ -1868,6 +2205,8 @@
     const pack = p => p && { id: p.shape.id, color: p.color };
     Store.set("savedGame", JSON.stringify({
       v: 3, code: gameCode, roundNo, isDuel, fairAllGame, grid, score, combo, totalLines, maxCombo, trioClears, bestMove, startedNewRecord,
+      undos, undosUsed, undoBlock,
+      undoState: undoState && { ...undoState, piece: pack(undoState.piece) },
       tray: tray.map(pack),
       startBoard: roundStartBoard,
       startTrio: roundStartTrio.map(pack),
@@ -1895,6 +2234,16 @@
       const newSolution = d.solution && d.solution.map(m => ({ ...unpack(m), slotIndex: m.slotIndex, r: m.r, c: m.c }));
       if (newSolution && (newSolution.length !== 3 || !newSolution.every(m => canPlace(Array.from({ length: 8 }, () => Array(8).fill(0)), m.shape, m.r, m.c)))) return false;
 
+      const count = (v, max, fallback) => Number.isInteger(v) && v >= 0 && v <= max ? v : fallback;
+      const u = d.undoState;
+      const newUndo = u && isGrid(u.grid) && count(u.slot, 2, -1) >= 0 && !newTray[u.slot] && u.piece
+        && [u.score, u.highScore, u.combo, u.trioClears].every(n => Number.isInteger(n) && n >= 0)
+        ? { ...u, piece: unpack(u.piece) } : null;
+
+      undos = count(d.undos, UNDO_MAX, UNDO_START);
+      undosUsed = count(d.undosUsed, 99999, 0);
+      undoState = newUndo;
+      undoBlock = typeof d.undoBlock === "string" ? d.undoBlock : "start";
       grid = d.grid;
       [score, combo, totalLines, maxCombo, trioClears, bestMove] = nums;
       startedNewRecord = !!d.startedNewRecord;
@@ -1937,11 +2286,16 @@
       startedNewRecord = true;
     }
     renderHud();
-    const entry = updateCode(gameCode, e => { e.best = Math.max(e.best, score); });
+    const entry = updateCode(gameCode, e => {
+      bestBeforeGameOver = e.best;
+      e.best = Math.max(e.best, score);
+    });
     lastAttempt = Math.max(1, entry.plays);
     goCodeEl.textContent = !fairAllGame ? "" : isDuel
-      ? `Kode ${gameCode} • forsøg ${lastAttempt} • bedst ${entry.best.toLocaleString("da-DK")}`
-      : `Kode ${gameCode}`;
+      ? `Kode ${gameCode} • forsøg ${lastAttempt} • fortrudt ${undosUsed} • bedst ${entry.best.toLocaleString("da-DK")}`
+      : `Kode ${gameCode} • fortrudt ${undosUsed}`;
+    goUndoBtn.style.display = canUndo() ? "" : "none";
+    goUndoBtn.textContent = `Fortryd sidste brik (${undos} tilbage)`;
     goCodeEl.style.display = fairAllGame ? "" : "none";
     shareBtn.style.display = fairAllGame ? "" : "none";
     shareBtn.textContent = isDuel ? "Del resultat" : "Udfordr en ven";
@@ -1955,7 +2309,7 @@
 
     if (roundSolution) {
       proofNoteEl.classList.remove("unsolvable");
-      proofNoteEl.textContent = "Denne runde havde en verificeret løsning. Tryk “Se bevis” for at se alle 3 trin.";
+      proofNoteEl.textContent = "Denne runde havde en verificeret løsning. Tryk “Se bevis” for at se alle 3 trin." + (canUndo() ? " Bagefter kan du ikke fortryde." : "");
       showProofBtn.style.display = "block";
     } else {
       proofNoteEl.classList.add("unsolvable");
@@ -2024,6 +2378,10 @@
     isGameOver = false;
     trioClears = 0;
     bestMove = 0;
+    undos = UNDO_START;
+    undosUsed = 0;
+    undoState = null;
+    undoBlock = "start";
     renderBoard(grid);
     renderHud();
     dealNewRound();
@@ -2094,7 +2452,7 @@
   function confetti() {
     for (let i = 0; i < 110; i++) {
       addParticle(window.innerWidth * Math.random(), window.innerHeight * 0.3 * Math.random(),
-        COLORS[1 + i % 8], 260, 1.6 + Math.random(), Math.random() * 0.5, 380);
+        currentSkin().colors[i % 8], 260, 1.6 + Math.random(), Math.random() * 0.5, 380);
     }
   }
 
@@ -2105,7 +2463,7 @@
     clrSet.forEach(k => {
       const r = Math.floor(k / 8), c = k % 8;
       const cell = cellEls[r][c];
-      const color = COLORS[snapshot[r][c]];
+      const color = currentSkin().colors[snapshot[r][c] - 1];
       const wait = 30 + Math.hypot(r - origin[0], c - origin[1]) * 14;
       const g = document.createElement("div");
       g.className = "ghost-tile";
@@ -2113,7 +2471,7 @@
       g.style.top = `${cell.offsetTop}px`;
       g.style.width = `${cell.offsetWidth}px`;
       g.style.height = `${cell.offsetHeight}px`;
-      g.style.setProperty("--tc", color);
+      g.style.setProperty("--tc", cssColor(snapshot[r][c]));
       fxLayer.appendChild(g);
       if (placedSet.has(k)) {
         g.animate([{ transform: `translate(${from.dx}px, ${from.dy}px)` }, { transform: "none" }],
@@ -2209,6 +2567,10 @@
     const { fullRows, fullCols } = getClearLinesAfterHypothetical(grid, piece.shape, r0, c0);
     const res = scoreMove(piece, r0, c0, fullRows, fullCols);
 
+    const before = {
+      grid: cloneGrid(grid), slot: slotIdx, piece, score, highScore, startedNewRecord, combo, trioClears
+    };
+
     const placedSet = new Set();
     for (const [dr, dc] of piece.shape.cells) {
       grid[r0 + dr][c0 + dc] = piece.color;
@@ -2216,6 +2578,14 @@
     }
     tray[slotIdx] = null;
     score += res.total;
+
+    // Rydninger kan ikke fortrydes, og heller ikke når de nye brikker er afsløret
+    undoBlock = res.lines > 0 ? "clear" : tray.every(p => p === null) ? "round" : "";
+    undoState = undoBlock ? null : before;
+    if ((res.lines >= 3 || res.allClear) && undos < UNDO_MAX) {
+      undos += 1;
+      res.bonuses.push("+1 FORTRYD");
+    }
 
     const clrSet = new Set();
     if (res.lines > 0) {
@@ -2243,6 +2613,11 @@
       let title = [LINE_NAMES[Math.min(res.lines, 6)], res.cross ? "KRYDS" : ""].filter(Boolean).join(" ");
       if (title) title += "!";
       const comboText = shown > 0 && shown % 15 === 0 ? `COMBO-MESTER ×${shown}` : shown > 0 ? `COMBO ×${shown}` : "";
+      if (res.allClear) {
+        const skin = nextSkin();
+        res.bonuses.push(`NYT DESIGN: ${skin.name.toUpperCase()}`);
+        changeSkinAfterClear(skin);
+      }
       showPop([title, comboText], `+${res.clear.toLocaleString("da-DK")}`, res.bonuses);
       if (shown > 0 && shown % 15 === 0) confetti();
 
@@ -2295,27 +2670,168 @@
     saveGame();
   }
 
+  const UNDO_WHY = {
+    start: "Læg en brik først",
+    clear: "En rydning kan ikke fortrydes",
+    round: "De nye brikker er kommet, så det er for sent",
+    used: "Du kan kun fortryde én brik ad gangen",
+    proof: "Du har set beviset, så det er for sent"
+  };
+
+  function undoLast() {
+    if (!canUndo()) {
+      showToast(undos === 0
+        ? "Ingen tilbage: ryd 3 linjer på én gang eller hele pladen"
+        : UNDO_WHY[undoBlock] || UNDO_WHY.start);
+      return;
+    }
+    cancelDrag(false);
+    const u = undoState;
+    const slotRect = slotEls[u.slot].getBoundingClientRect();
+    const br = boardEl.getBoundingClientRect();
+    const removed = [];
+    for (let k = 0; k < 64; k++) {
+      const r = Math.floor(k / 8), c = k % 8;
+      if (grid[r][c] !== 0 && u.grid[r][c] === 0) removed.push([cellEls[r][c], grid[r][c]]);
+    }
+
+    if (isGameOver) {
+      clearTimeout(gameOverTimer);
+      isGameOver = false;
+      goModal.classList.remove("open");
+      updateCode(gameCode, e => { e.best = bestBeforeGameOver; });
+    }
+    grid = u.grid;
+    tray[u.slot] = u.piece;
+    score = u.score;
+    combo = u.combo;
+    trioClears = u.trioClears;
+    startedNewRecord = u.startedNewRecord;
+    if (highScore !== u.highScore) {
+      highScore = u.highScore;
+      Store.set("highscoreV2", highScore);
+    }
+    undos -= 1;
+    undosUsed += 1;
+    undoState = null;
+    undoBlock = "used";
+
+    renderBoard(grid);
+    renderTray();
+    renderHud();
+    saveGame();
+    playTone(330, 520, 0.12, "sine", 0.08);
+
+    // Fliserne flyver tilbage til brikkens plads i bakken
+    if (reduceMotion.matches) return;
+    removed.forEach(([cell, v]) => {
+      const g = document.createElement("div");
+      g.className = "ghost-tile";
+      g.style.cssText = `left:${cell.offsetLeft}px;top:${cell.offsetTop}px;width:${cell.offsetWidth}px;height:${cell.offsetHeight}px`;
+      g.style.setProperty("--tc", cssColor(v));
+      fxLayer.appendChild(g);
+      const dx = slotRect.left + slotRect.width / 2 - br.left - cell.offsetLeft - cell.offsetWidth / 2;
+      const dy = slotRect.top + slotRect.height / 2 - br.top - cell.offsetTop - cell.offsetHeight / 2;
+      g.animate([
+        { transform: "none", opacity: 1 },
+        { transform: `translate(${dx}px, ${dy}px) scale(0.45)`, opacity: 0.6 }
+      ], { duration: 220, easing: "cubic-bezier(.4,0,.6,1)" }).onfinish = () => g.remove();
+    });
+    slotEls[u.slot].firstElementChild.animate([
+      { transform: "scale(0.6)", opacity: 0 },
+      { transform: "none", opacity: 1 }
+    ], { duration: 140, delay: 170, easing: "ease-out", fill: "backwards" });
+  }
+
+  // pointerup i stedet for click: browseren sluger et click, der kommer lige efter et træk
+  undoBtn.addEventListener("pointerup", e => {
+    if (e.button !== 0 || dragState) return;
+    const r = undoBtn.getBoundingClientRect();
+    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) undoLast();
+  });
+  undoBtn.addEventListener("click", e => { if (e.detail === 0) undoLast(); }); // tastatur og skærmlæser
+  goUndoBtn.addEventListener("click", undoLast);
+
   // ---------------------------------------------------------------------------
   // 9. Drag-and-drop (mus + touch med finger-offset)
   // ---------------------------------------------------------------------------
   let dragState = null;
   const returning = [null, null, null]; // brikker på vej tilbage til bakken
 
-  function clearPreview() {
-    scorePreviewEl.textContent = "";
-    for (let r = 0; r < 8; r++) {
-      for (let c = 0; c < 8; c++) {
-        const el = cellEls[r][c];
-        el.classList.remove("preview-place", "preview-clear");
-        el.style.removeProperty("--pc");
-        el.style.removeProperty("--clear-glow");
-      }
+  const previewLayer = document.getElementById("previewLayer");
+  const placeMark = document.createElement("div");
+  placeMark.className = "place-mark";
+  previewLayer.appendChild(placeMark);
+  const lineMarks = Array.from({ length: 16 }, () => { // 0-7 rækker, 8-15 kolonner
+    const el = document.createElement("div");
+    el.className = "line-mark";
+    previewLayer.appendChild(el);
+    return el;
+  });
+  let marksKey = "";
+
+  // Kaldes, når brikken løftes: lagene gøres klar én gang, før de skal bruges
+  function layoutMarks({ cellSize, step, pad }) {
+    const x0 = pad - boardEl.clientLeft;
+    const y0 = x0;
+    const key = `${x0}|${y0}|${cellSize}`;
+    if (key !== marksKey) {
+      marksKey = key;
+      const long = step * 7 + cellSize;
+      lineMarks.forEach((el, i) => {
+        const isRow = i < 8;
+        el.style.left = `${isRow ? x0 : x0 + (i - 8) * step}px`;
+        el.style.top = `${isRow ? y0 + i * step : y0}px`;
+        el.style.width = `${isRow ? long : cellSize}px`;
+        el.style.height = `${isRow ? cellSize : long}px`;
+        el.replaceChildren(...Array.from({ length: 8 }, (_, n) => {
+          const t = document.createElement("div");
+          t.className = "ghost-tile";
+          t.style.cssText = `left:${isRow ? n * step : 0}px;top:${isRow ? 0 : n * step}px;width:${cellSize}px;height:${cellSize}px`;
+          return t;
+        }));
+      });
     }
+    return x0;
+  }
+
+  function preparePreview(piece, metrics) {
+    const { cellSize, step } = metrics;
+    const x0 = layoutMarks(metrics);
+    const y0 = x0;
+    previewLayer.style.setProperty("--mark", cssColor(piece.color));
+    // Kun de linjer, brikken faktisk kan fuldføre, får et lag
+    const possible = new Set();
+    for (const pl of piece.shape.placements) {
+      if (!canPlace(grid, piece.shape, pl.r, pl.c)) continue;
+      const { fullRows, fullCols } = getClearLinesAfterHypothetical(grid, piece.shape, pl.r, pl.c);
+      fullRows.forEach(r => possible.add(r));
+      fullCols.forEach(c => possible.add(8 + c));
+    }
+    lineMarks.forEach((el, i) => el.classList.toggle("ready", possible.has(i)));
+    placeMark.replaceChildren(...piece.shape.cells.map(([r, c]) => {
+      const t = document.createElement("div");
+      t.style.cssText = `left:${x0 + c * step}px;top:${y0 + r * step}px;width:${cellSize}px;height:${cellSize}px`;
+      return t;
+    }));
+  }
+
+  // Når trækket er slut: skjul også de forberedte lag
+  function endPreview() {
+    clearPreview();
+    lineMarks.forEach(el => el.classList.remove("ready"));
+    placeMark.replaceChildren();
+  }
+
+  function clearPreview() {
+    if (scorePreviewEl.textContent) scorePreviewEl.textContent = "";
+    placeMark.classList.remove("on");
+    lineMarks.forEach(el => el.classList.remove("on"));
   }
 
   function getBoardMetrics() {
     const rect = boardEl.getBoundingClientRect();
-    const pad = parseFloat(getComputedStyle(boardEl).paddingLeft) || 8;
+    const pad = (parseFloat(getComputedStyle(boardEl).paddingLeft) || 8) + boardEl.clientLeft; // kanten tæller med
     const gap = parseFloat(getComputedStyle(boardEl).columnGap) || 4;
     const inner = rect.width - pad * 2;
     const cellSize = (inner - gap * 7) / 8;
@@ -2350,27 +2866,20 @@
     return null;
   }
 
-  function showPreview(piece, target) {
-    clearPreview();
-    if (!target) return;
+  function showPreview(piece, target, step) {
+    if (!target) {
+      clearPreview();
+      return;
+    }
     const [r0, c0] = target;
-    const colHex = COLORS[piece.color];
-    for (const [dr, dc] of piece.shape.cells) {
-      const ce = cellEls[r0 + dr][c0 + dc];
-      ce.classList.add("preview-place");
-      ce.style.setProperty("--pc", colHex);
-    }
     const { fullRows, fullCols } = getClearLinesAfterHypothetical(grid, piece.shape, r0, c0);
-    const mark = (r, c) => {
-      cellEls[r][c].classList.add("preview-clear");
-      cellEls[r][c].style.setProperty("--clear-glow", colHex);
-    };
-    fullRows.forEach(r => { for (let c = 0; c < 8; c++) mark(r, c); });
-    fullCols.forEach(c => { for (let r = 0; r < 8; r++) mark(r, c); });
-    if (fullRows.length + fullCols.length > 0) {
-      const res = scoreMove(piece, r0, c0, fullRows, fullCols);
-      scorePreviewEl.textContent = `+${res.total.toLocaleString("da-DK")}`;
-    }
+    placeMark.style.transform = `translate(${c0 * step}px, ${r0 * step}px)`;
+    placeMark.classList.add("on");
+    lineMarks.forEach((el, i) => el.classList.toggle("on", i < 8 ? fullRows.includes(i) : fullCols.includes(i - 8)));
+    const points = fullRows.length + fullCols.length > 0
+      ? `+${scoreMove(piece, r0, c0, fullRows, fullCols).total.toLocaleString("da-DK")}`
+      : "";
+    if (scorePreviewEl.textContent !== points) scorePreviewEl.textContent = points;
   }
 
   function setDragGoal(clientX, clientY) {
@@ -2393,7 +2902,7 @@
     const target = findSnapTarget(ds.piece, ds.gx - ds.w / 2, ds.gy - ds.h / 2, ds.metrics, ds.target);
     const changed = (target && target.join()) !== (ds.target && ds.target.join());
     ds.target = target;
-    if (changed) showPreview(ds.piece, target);
+    if (changed) showPreview(ds.piece, target, ds.metrics.step);
   }
 
   function dragTransform(ds) {
@@ -2455,7 +2964,7 @@
     el.style.gridTemplateRows = `repeat(${piece.shape.rows}, ${cellSize}px)`;
     el.style.gap = `${gap}px`;
     const occ = new Set(piece.shape.cells.map(([r, c]) => r * 8 + c));
-    const colHex = COLORS[piece.color];
+    const colHex = cssColor(piece.color);
     for (let r = 0; r < piece.shape.rows; r++) {
       for (let c = 0; c < piece.shape.cols; c++) {
         const d = document.createElement("div");
@@ -2483,6 +2992,11 @@
       raf: 0
     };
     el.style.transform = dragTransform(dragState);
+    // Vis brikken først, og gør markeringerne klar lige efter det første billede
+    const thisDrag = dragState;
+    requestAnimationFrame(() => setTimeout(() => {
+      if (dragState === thisDrag) preparePreview(piece, metrics);
+    }, 0));
     dragLayer.appendChild(el);
     slotEls[slotIdx].classList.add("dragging");
     setDragGoal(e.clientX, e.clientY);
@@ -2501,7 +3015,7 @@
     if (!ds) return;
     dragState = null;
     cancelAnimationFrame(ds.raf);
-    clearPreview();
+    endPreview();
     const slot = slotEls[ds.slotIdx];
     if (!animate) {
       ds.el.remove();
@@ -2528,7 +3042,7 @@
     }
     dragState = null;
     cancelAnimationFrame(ds.raf);
-    clearPreview();
+    endPreview();
     ds.el.remove();
     slotEls[ds.slotIdx].classList.remove("dragging");
     const [r0, c0] = ds.target;
@@ -2612,7 +3126,7 @@
       mv.shape.cells.forEach(([dr, dc], idx) => {
         const ce = cellEls[mv.r + dr][mv.c + dc];
         ce.classList.add("proof-ghost");
-        ce.style.setProperty("--pg", COLORS[mv.color]);
+        ce.style.setProperty("--pg", cssColor(mv.color));
         if (idx === 0 || (dr === 0 && dc === 0)) {
           const num = document.createElement("span");
           num.className = "proof-num";
@@ -2653,7 +3167,11 @@
 
   function enterProofMode() {
     if (!roundSolution) return;
+    undoState = null; // ellers kunne man se løsningen og spille videre
+    undoBlock = "proof";
+    goUndoBtn.style.display = "none";
     proofMode = true;
+    renderUndo();
     proofStep = 0;
     goModal.classList.remove("open");
     trayEl.style.display = "none";
@@ -2711,15 +3229,55 @@
     );
   });
 
-  const gainBtn = document.getElementById("gainBtn");
-  const gainText = () => `${String(dragGain).replace(".", ",")}×`;
-  gainBtn.textContent = gainText();
-  gainBtn.addEventListener("click", () => {
-    dragGain = DRAG_GAINS[(DRAG_GAINS.indexOf(dragGain) + 1) % DRAG_GAINS.length];
-    Store.set("dragGain", dragGain);
-    gainBtn.textContent = gainText();
-    showToast(dragGain === 1 ? "Trækfart 1×: brikken følger fingeren" : `Trækfart ${gainText()}: kortere træk`);
+  const menuModal = document.getElementById("menuModal");
+  const speedRow = document.getElementById("speedRow");
+  const skinGrid = document.getElementById("skinGrid");
+  SKINS.forEach(skin => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "skin-btn";
+    paintSkin(b, skin);
+    const demo = document.createElement("div");
+    demo.className = "piece-grid";
+    demo.style.gridTemplateColumns = "repeat(3, 17px)";
+    demo.style.gridTemplateRows = "17px";
+    [1, 3, 4].forEach(v => {
+      const t = document.createElement("div");
+      t.className = "mini-tile";
+      t.style.setProperty("--tc", cssColor(v));
+      demo.appendChild(t);
+    });
+    const name = document.createElement("span");
+    name.textContent = skin.name;
+    b.append(demo, name);
+    b.addEventListener("click", () => {
+      clearTimeout(skinTimer);
+      setSkin(skin.id);
+    });
+    skinGrid.appendChild(b);
   });
+  function renderSpeed() {
+    speedRow.replaceChildren(...DRAG_GAINS.map(g => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = `${String(g).replace(".", ",")}×`;
+      b.setAttribute("aria-pressed", String(g === dragGain));
+      b.addEventListener("click", () => {
+        dragGain = g;
+        Store.set("dragGain", g);
+        renderSpeed();
+      });
+      return b;
+    }));
+  }
+  renderSpeed();
+  applySkin();
+  document.getElementById("menuBtn").addEventListener("click", () => {
+    cancelDrag(false);
+    menuModal.classList.add("open");
+  });
+  document.getElementById("menuCloseBtn").addEventListener("click", () => menuModal.classList.remove("open"));
+  menuModal.addEventListener("click", e => { if (e.target === menuModal) menuModal.classList.remove("open"); });
 
   muteBtn.addEventListener("click", () => {
     muted = !muted;
@@ -2765,7 +3323,7 @@
 
   shareBtn.addEventListener("click", async () => {
     let text = `Jeg fik ${score.toLocaleString("da-DK")} point i Block Blast Fair med koden ${gameCode}`
-      + (lastAttempt > 1 ? ` (forsøg ${lastAttempt})` : "") + ". Kan du slå det?";
+      + ` (forsøg ${lastAttempt}, fortrudt ${undosUsed})` + ". Kan du slå det?";
     // Et link giver kun mening, når spillet ligger på en rigtig adresse (ikke APK eller lokal fil)
     if (location.protocol === "https:" && location.hostname !== "localhost" && window.top === window) {
       text += ` ${location.origin}${location.pathname}?kode=${encodeURIComponent(gameCode)}`;
@@ -2792,6 +3350,7 @@
 
 
   updateMuteIcon();
+  layoutMarks(getBoardMetrics()); // bygges ved start, så det første træk ikke skal vente
   const resumed = loadGame();
   updateModeUi();
   if (resumed) {

@@ -45,9 +45,26 @@ Begge skal have samme regelversion af spillet (`SEED_RULES` i koden). Scoren kon
 
 Comboen lever, så længe hver runde på tre brikker rydder mindst én linje.
 
+## Fortryd
+
+Du starter med 1 fortrydelse og får en ny, når du rydder mindst 3 linjer på én gang eller hele pladen. Du kan højst have 2.
+
+- Kun den seneste brik kan fortrydes.
+- Et træk, der rydder linjer, kan ikke fortrydes.
+- Det er for sent, når de tre nye brikker er kommet, eller når du har set beviset.
+- Du må gerne fortryde den brik, der afsluttede spillet.
+
+Resultatet viser, hvor mange du har brugt, så I kan sammenligne i en dyst.
+
+## Brikdesigns
+
+Der er 20 designs, og du vælger mellem dem i menuen. Rydder du hele pladen, skifter spillet selv til et nyt. Et design ændrer kun brikkernes farver og udseende.
+
+Vil du lave dit eget, så tilføj en linje i `SKINS` og en CSS-regel med `[data-skin="dit-id"]` i `www/index.html`.
+
 ## Hvad gemmes på telefonen?
 
-Kun seks nøgler i `localStorage`: `highscoreV2`, `fairMode`, `muted`, `dragGain` (trækfart), `codes` (forsøg og bedste score pr. kode) og `savedGame` (det igangværende spil). Intet sendes nogen steder hen.
+Kun syv nøgler i `localStorage`: `highscoreV2`, `fairMode`, `muted`, `dragGain` (trækfart), `skin` (brikdesign), `codes` (forsøg og bedste score pr. kode) og `savedGame` (det igangværende spil). Intet sendes nogen steder hen.
 
 ## For udviklere
 
@@ -77,6 +94,6 @@ Hæv `versionCode` i `android-mini/AndroidManifest.xml` ved hver ny version. And
 
 ## Licens
 
-Copyright 2026 MrDahl. Udgivet under [Apache License 2.0](LICENSE).
+Copyright 2026 Marc Sonne Dahl. Udgivet under [Apache License 2.0](LICENSE).
 
 Et uafhængigt hobbyprojekt inspireret af Block Blast. Det er ikke lavet af, støttet af eller forbundet med udgiveren af Block Blast. Licensen giver ingen ret til andres navne eller varemærker.

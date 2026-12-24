@@ -1,6 +1,6 @@
 {
   "name": "block-blast-fair",
-  "version": "1.4.2",
+  "version": "1.6.0",
   "private": true,
   "description": "Fair og reklamefri Block Blast-klon pakket til Android med Capacitor 8.",
   "scripts": {
