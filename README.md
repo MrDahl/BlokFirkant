@@ -5,7 +5,8 @@ Et gratis blokspil på dansk uden reklamer, sporing eller konto. Virker offline 
 *A free, ad-free and offline 8×8 block puzzle in Danish. Every round is checked by a solver, and two players can enter the same code to get the same pieces. Apache 2.0.*
 
 <p>
-  <img src="docs/spil.png" width="260" alt="Spillebræt midt i en dyst med combo 6">
+  <img src="docs/spil.png" width="260" alt="Spillebræt midt i en dyst med combo 16 og bonustal på to blokke">
+  <img src="docs/designs.png" width="260" alt="Menuen med nogle af de 30 brikdesigns">
   <img src="docs/dyst.png" width="260" alt="Vinduet Nyt spil, hvor man skriver en kode til en dyst">
 </p>
 
@@ -23,11 +24,19 @@ Når du får tre nye brikker, leder en solver efter en rækkefølge og placering
 
 Når spillet er slut, og runden kunne løses, kan du trykke **Se bevis** og få løsningen vist trin for trin.
 
+## Startbræt og hjælperunder
+
+Spillet starter med et bræt, der er cirka halvt fyldt, så du kan rydde fra første runde. Koden bestemmer brættet, så begge spillere i en dyst starter ens.
+
+Første runde og derefter hver tredje runde (3, 6, 9 osv.) er en hjælperunde. Så leder spillet efter de tre brikker, der kan rydde mest på netop dit bræt, og bakken lyser op. Du skal selv finde ud af, hvor og i hvilken rækkefølge de skal ligge.
+
+En næsten tom plade gør det svært at rydde noget lige bagefter. Derfor er comboen fredet i runden efter en hjælperunde.
+
 ## Dyst med samme kode
 
-Tryk på nyt spil, og skriv samme kode på to telefoner. I får samme brikker, og højeste score vinder. **Dagens spil** bruger datoen som kode.
+Tryk på nyt spil, og skriv samme kode på to telefoner. I får samme brikker i de normale runder, og højeste score vinder. I hjælperunderne får I hver især brikker, der passer til jeres eget bræt. **Dagens spil** bruger datoen som kode.
 
-Brikkerne beregnes ud fra kode, rundenummer og forsøg. Hvis en runde ikke kan løses på den ene spillers bræt, får den spiller næste sæt i rækken. Næste runde starter igen fra samme sted for begge. I 150 simulerede dyster mellem en stærk og en svag spiller var brikkerne ens i 95 % af runderne.
+Brikkerne beregnes ud fra kode, rundenummer og forsøg. Hvis en runde ikke kan løses på den ene spillers bræt, får den spiller næste sæt i rækken. Næste runde starter igen fra samme sted for begge. I 150 simulerede dyster mellem en stærk og en svag spiller var brikkerne ens i cirka 99 % af de normale runder.
 
 Begge skal have samme regelversion af spillet (`SEED_RULES` i koden). Scoren kontrolleres ikke, så dysten bygger på tillid.
 
@@ -40,10 +49,16 @@ Begge skal have samme regelversion af spillet (`SEED_RULES` i koden). Scoren kon
 | Linjevægt | 1 | 2 | 6 | 14,4 | 24 | 36 |
 
 - **Stime:** antal rydninger i samme combo. Den viste combo er stimen minus 1.
-- **Trin:** 1× til og med combo 4, 1,5× fra combo 5 og 2× fra combo 10.
+- **Trin:** 1,5× fra combo 5, 2× fra 10, 2,5× fra 15, 3× fra 20, 4× fra 30 og 5× fra 40.
 - **Alt ryddet:** +300.
 
-Comboen lever, så længe hver runde på tre brikker rydder mindst én linje.
+Comboen lever, så længe hver runde på tre brikker rydder mindst én linje. Runden efter en hjælperunde er fredet.
+
+## Bonustal
+
+For hvert 10. træk dukker der tre tal fra 1 til 9 op på tilfældige blokke. De tæller én ned for hvert træk. Rydder du en række eller kolonne med et tal i, får du 20 point × tallet. Når tallet er talt helt ned, forsvinder det, og blokken bliver liggende.
+
+I en dyst får begge de samme tal på samme tidspunkt, men hvor de lander, afhænger af brættet.
 
 ## Fortryd
 
@@ -58,13 +73,13 @@ Resultatet viser, hvor mange du har brugt, så I kan sammenligne i en dyst.
 
 ## Brikdesigns
 
-Der er 20 designs, og du vælger mellem dem i menuen. Rydder du hele pladen, skifter spillet selv til et nyt. Et design ændrer kun brikkernes farver og udseende.
+Der er 30 designs, og du vælger mellem dem i menuen. Rydder du hele pladen, skifter spillet selv til et nyt. Et design ændrer kun brikkernes farver og udseende.
 
-Vil du lave dit eget, så tilføj en linje i `SKINS` og en CSS-regel med `[data-skin="dit-id"]` i `www/index.html`.
+Vil du lave dit eget, så tilføj en linje i `SKINS` og en CSS-regel med `[data-skin="dit-id"]` i `www/index.html`. Skal hver farve have sin egen tegning, så tilføj også en funktion i `TEXTURES`.
 
 ## Hvad gemmes på telefonen?
 
-Kun syv nøgler i `localStorage`: `highscoreV2`, `fairMode`, `muted`, `dragGain` (trækfart), `skin` (brikdesign), `codes` (forsøg og bedste score pr. kode) og `savedGame` (det igangværende spil). Intet sendes nogen steder hen.
+Kun ni nøgler i `localStorage`: `highscoreV2`, `fairMode`, `muted` (lyd), `vibration`, `dragGain` (trækfart), `skin` (brikdesign), `codes` (forsøg og bedste score pr. kode), `marksSeen` (om forklaringen på bonustal er vist) og `savedGame` (det igangværende spil). Intet sendes nogen steder hen.
 
 ## For udviklere
 

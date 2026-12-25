@@ -383,6 +383,7 @@
   .line-mark.on { opacity: 1; }
   .line-mark .ghost-tile {
     --tc: var(--mark);
+    --tx: var(--mark-tx);
     will-change: auto;
     outline: 1.5px solid rgba(255, 255, 255, 0.75);
     outline-offset: -1px;
@@ -451,9 +452,51 @@
     pointer-events: none;
     z-index: 30;
   }
+  .float-pop.broken .fp-title { color: var(--danger); }
+  .float-pop.broken .fp-points { font-size: 16px; }
   .float-pop .fp-title { font-size: 30px; letter-spacing: -0.02em; color: var(--warn); }
   .float-pop .fp-points { font-size: 22px; font-variant-numeric: tabular-nums; }
   .float-pop .fp-bonus { font-size: 14px; color: var(--good); }
+
+  /* Bonustal: eget lag over brættet, så felterne ikke skal males om, når der tælles ned */
+  #marksLayer {
+    position: absolute;
+    inset: 0;
+    padding: inherit;
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-rows: repeat(8, minmax(0, 1fr));
+    gap: inherit;
+    pointer-events: none;
+    z-index: 2;
+  }
+  #marksLayer.hidden { visibility: hidden; }
+  .mark {
+    place-self: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 66%;
+    height: 66%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 28%, #fff, #e4ebff 70%);
+    border: 2px solid #ffc93c;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+    color: #2b2f8f;
+    font-size: clamp(13px, 4.6vw, 19px);
+    font-weight: 900;
+    line-height: 1;
+  }
+  .mark.last { color: #c81e3a; border-color: #fb7185; }
+  .mark-points {
+    position: absolute;
+    font-size: 17px;
+    font-weight: 900;
+    color: #ffe17a;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45), 0 0 8px rgba(0, 0, 0, 0.8);
+    white-space: nowrap;
+    z-index: 31;
+  }
 
   /* Brættet "varmes op" af en lang combo */
   .board { transition: border-color 0.35s ease, box-shadow 0.35s ease; }
@@ -470,6 +513,16 @@
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), 0 0 40px rgba(251, 113, 133, 0.52);
   }
   .combo-label.bump { animation: popNum 0.3s ease; }
+  .stat-val.long { font-size: clamp(15px, 4.7vw, 20px); }
+  .tier-tag {
+    margin-left: 2px;
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 8px;
+    color: var(--warn);
+    font-variant-numeric: tabular-nums;
+  }
+  .tier-tag:empty { display: none; }
   .grace-dots.safe .grace-dot.lit {
     background: var(--good);
     box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
@@ -512,6 +565,12 @@
     padding: 6px;
     gap: 6px;
     touch-action: none;
+  }
+
+  /* Hjælperunde: brikkerne lyser op som tegn på, at de passer til brættet */
+  .tray.help {
+    border-color: rgba(56, 189, 248, 0.6);
+    background: radial-gradient(ellipse at 50% 50%, rgba(56, 189, 248, 0.22), transparent 72%), var(--surface);
   }
 
   .slot {
@@ -1091,12 +1150,25 @@
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); border-color: transparent;
   }
   [data-skin="stjerne"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile)::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 7l3.9 8.3 9.1 1.1-6.7 6.2 1.8 9L20 27.100l-8.100 4.500 1.800-9L7 16.400l9.100-1.100z' fill='%23fff3b8' stroke='%23ffc93c' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100%; }
+  /* Designs med en tegning pr. farve: --tx er teksturen, --tc bruges kun til stumper og glød */
+  :is([data-skin="blokverden"], [data-skin="kridt"], [data-skin="dyr"], [data-skin="frugt"], [data-skin="donut"], [data-skin="tegneserie"], [data-skin="blyant"], [data-skin="galakse"], [data-skin="bobler"], [data-skin="akvarel"]) :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile) {
+    border-radius: 0;
+    border-color: transparent;
+    background-color: transparent;
+    background-image: var(--tx);
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    box-shadow: none;
+  }
+  [data-skin="blokverden"] :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile) { image-rendering: pixelated; border-radius: 1px; }
+  :is(.cell.filled, .mini-tile, .drag-tile, .ghost-tile).dead { opacity: 0.35; filter: grayscale(1); }
   .cell.filled.dead { --tc: #3a4358 !important; }
 
 
   /* Menu */
   .modal-card { max-height: calc(100dvh - 24px); overflow-y: auto; }
-  .modal-card.scroll { padding: 18px 16px; gap: 12px; }
+  .modal-card > * { flex-shrink: 0; }
+  .modal-card.scroll { padding: 18px 16px 0; gap: 12px; }
   .menu-label {
     font-size: 11px;
     font-weight: 700;
@@ -1104,6 +1176,13 @@
     text-transform: uppercase;
     color: var(--text-dim);
     text-align: left;
+  }
+  #menuCloseBtn {
+    position: sticky;
+    bottom: 14px;
+    margin-bottom: 14px;
+    z-index: 2;
+    box-shadow: 0 14px 0 2px var(--surface), 0 -10px 14px 4px var(--surface);
   }
   .skin-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
   .skin-btn {
@@ -1124,6 +1203,43 @@
     cursor: pointer;
   }
   .skin-btn[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .toggle-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 7px; }
+  .toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 42px;
+    padding: 0 10px 0 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .toggle i {
+    position: relative;
+    width: 38px;
+    height: 22px;
+    border-radius: 11px;
+    background: #3a4358;
+    transition: background-color 0.15s ease;
+  }
+  .toggle i::after {
+    content: "";
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.15s ease;
+  }
+  .toggle[aria-checked="true"] i { background: #0e9f6e; }
+  .toggle[aria-checked="true"] i::after { transform: translateX(16px); }
   .speed-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
   .speed-row button {
     height: 38px;
@@ -1181,6 +1297,7 @@
           <span class="grace-dot" data-dot="0"></span>
           <span class="grace-dot" data-dot="1"></span>
           <span class="grace-dot" data-dot="2"></span>
+          <span id="tierTag" class="tier-tag"></span>
         </div>
       </div>
       <div class="stat-box right">
@@ -1193,6 +1310,7 @@
   <main class="board-wrap">
     <div id="board" class="board" aria-label="8 gange 8 spillebræt">
       <div id="previewLayer"></div>
+      <div id="marksLayer" aria-hidden="true"></div>
       <div id="fxLayer"></div>
     </div>
   </main>
@@ -1274,10 +1392,15 @@
 <div id="menuModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
   <div class="modal-card scroll">
     <h2 id="menuTitle" class="modal-title">Menu</h2>
-    <div class="menu-label">Brikdesign</div>
-    <div id="skinGrid" class="skin-grid"></div>
     <div class="menu-label">Trækfart</div>
     <div id="speedRow" class="speed-row"></div>
+    <div class="menu-label">Lyd og vibration</div>
+    <div class="toggle-row">
+      <button id="soundToggle" class="toggle" type="button" role="switch"><span>Lyd</span><i></i></button>
+      <button id="vibrationToggle" class="toggle" type="button" role="switch"><span>Vibration</span><i></i></button>
+    </div>
+    <div class="menu-label">Brikdesign</div>
+    <div id="skinGrid" class="skin-grid"></div>
     <button id="menuCloseBtn" class="btn-main" type="button">Færdig</button>
   </div>
 </div>
@@ -1303,7 +1426,7 @@
   "use strict";
 
   // ---------------------------------------------------------------------------
-  // 1. Storage (KUN highscoreV2, fairMode, muted, dragGain, skin, codes og savedGame)
+  // 1. Storage (KUN highscoreV2, fairMode, muted, vibration, dragGain, skin, codes, marksSeen og savedGame)
   // ---------------------------------------------------------------------------
   const Store = {
     get(key, fallback) {
@@ -1329,6 +1452,8 @@
   let highScore = parseInt(Store.get("highscoreV2", "0"), 10) || 0;
   let fairMode = Store.get("fairMode", "fair") === "always" ? "always" : "fair";
   let muted = Store.get("muted", "0") === "1";
+  // Før fulgte vibration lyden, så den, der havde slået lyden fra, starter også uden vibration
+  let vibration = Store.get("vibration", muted ? "0" : "1") === "1";
   let skinId = Store.get("skin", "klassisk");
 
   // Trækfart ved touch: hvor langt brikken flytter sig i forhold til fingeren
@@ -1360,9 +1485,120 @@
     ["monster", "Monster", ["#3ec6f0", "#5fd068", "#ffc93c", "#ff6b6b", "#a57bff", "#ff9b45", "#5c8dff", "#ff7fc4"]],
     ["blomst", "Blomst", ["#5bbad6", "#6dbb74", "#e8a93a", "#e0607e", "#9b7fd1", "#ea8a4e", "#6f93dd", "#dd6fb0"]],
     ["chokolade", "Chokolade", ["#7b4526", "#5a2f1a", "#d9b48a", "#8f5a36", "#b9835a", "#6a3a22", "#efdcc0", "#a0673f"]],
-    ["stjerne", "Stjerne", ["#2f7fd1", "#2a9d8f", "#c98a2b", "#b83b6f", "#6d4bc9", "#c9622f", "#3a55c9", "#a14bb8"]]
+    ["stjerne", "Stjerne", ["#2f7fd1", "#2a9d8f", "#c98a2b", "#b83b6f", "#6d4bc9", "#c9622f", "#3a55c9", "#a14bb8"]],
+    ["blokverden", "Blokverden", ["#5fdcf5", "#6cc654", "#ecd9a0", "#b4503c", "#8b57cc", "#ff7a1a", "#6b80a5", "#d9a066"]],
+    ["kridt", "Kridt", ["#8fdcf5", "#a5e8a0", "#ffe98a", "#ff9c96", "#cdb2ff", "#ffc182", "#f4f4ee", "#ffb0d8"]],
+    ["dyr", "Dyr", ["#58b4e8", "#2f9e5b", "#f0a92e", "#5aa9a0", "#b48be0", "#7cc36a", "#7fd0ee", "#e8658f"]],
+    ["frugt", "Frugt", ["#a9c4ff", "#dff0b5", "#8fd3c8", "#ffd0d0", "#e6d3fa", "#ffd9a8", "#f7c9e4", "#c9efc4"]],
+    ["donut", "Donut", ["#6fd3f2", "#8fdf9a", "#ffd95a", "#ff6f86", "#b48cf2", "#ff9f55", "#7a4a2e", "#ff9ccc"]],
+    ["tegneserie", "Tegneserie", ["#19b5fe", "#2ecc71", "#ffd21f", "#ff3b3b", "#9b59f6", "#ff8a1f", "#3f6bff", "#ff5fb0"]],
+    ["blyant", "Farveblyant", ["#2f9fd0", "#3fa35b", "#e5a914", "#d8433f", "#7d55b8", "#e87a2a", "#3a5fb8", "#d9508f"]],
+    ["galakse", "Galakse", ["#46d3ff", "#4dffb0", "#ffd75a", "#ff5b7f", "#b07cff", "#ff9a4d", "#6f8cff", "#ff74d4"]],
+    ["bobler", "Bobler", ["#5fd4ff", "#66eaa8", "#ffe066", "#ff7d92", "#bb95ff", "#ffab66", "#7fa6ff", "#ff94d2"]],
+    ["akvarel", "Akvarel", ["#3aa6c9", "#5fae6e", "#e3b23c", "#d6595f", "#8a6fc0", "#e08a4a", "#4f79c4", "#d173a6"]]
   ].map(([id, name, colors]) => ({ id, name, colors }));
+  // ---- Designs med en lille tegning pr. farve. Hver tekstur er en SVG på 40×40 (Blokverden: PNG 16×16) ----
+  const svgUrl = body => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'>${body}</svg>`)}")`;
+  // Små faste "rystelser", så håndtegnede streger ikke bliver helt lige
+  const jitter = (n, amount) => (((Math.sin(n * 12.9898) * 43758.5453) % 1 + 1) % 1 - 0.5) * 2 * amount;
+  const wobbly = (seed, a = 4, b = 36, amount = 1.1) => {
+    const j = k => jitter(seed * 17 + k, amount);
+    return `M${a + j(1)} ${a + j(2)}Q20 ${a + j(3)} ${b + j(4)} ${a + j(5)}Q${b + j(6)} 20 ${b + j(7)} ${b + j(8)}Q20 ${b + j(9)} ${a + j(10)} ${b + j(11)}Q${a + j(12)} 20 ${a + j(1)} ${a + j(2)}z`;
+  };
+  const hatch = (seed, step, flip) => {
+    let d = "";
+    for (let k = 14; k < 66; k += step) {
+      const x1 = Math.min(33, k - 7), y1 = Math.max(7, k - 33), x2 = Math.max(7, k - 33), y2 = Math.min(33, k - 7);
+      const j = n => jitter(seed * 31 + k + n, 0.9);
+      d += flip ? `M${40 - x1 + j(1)} ${y1 + j(2)}L${40 - x2 + j(3)} ${y2 + j(4)}` : `M${x1 + j(1)} ${y1 + j(2)}L${x2 + j(3)} ${y2 + j(4)}`;
+    }
+    return d;
+  };
+  const eyes = (y, dx = 6, r = 2.1) => `<g fill='#1c2230'><circle cx='${20 - dx}' cy='${y}' r='${r}'/><circle cx='${20 + dx}' cy='${y}' r='${r}'/></g><g fill='#fff'><circle cx='${20.7 - dx}' cy='${y - 0.7}' r='.7'/><circle cx='${20.7 + dx}' cy='${y - 0.7}' r='.7'/></g>`;
+  const ANIMALS = [
+    // kanin, frø, kylling, ræv, kat, løve, pingvin, gris
+    `<g fill='#fff'><ellipse cx='14' cy='10' rx='3.6' ry='8'/><ellipse cx='26' cy='10' rx='3.6' ry='8'/><circle cx='20' cy='24' r='12'/></g><g fill='#ffb3c7'><ellipse cx='14' cy='11' rx='1.6' ry='5'/><ellipse cx='26' cy='11' rx='1.6' ry='5'/><path d='M18 25h4l-2 2.500z'/></g>${eyes(21)}<path d='M20 27.500v2M17 30q3 2 6 0' stroke='#1c2230' stroke-width='1.2' fill='none'/>`,
+    `<g fill='#7be08a'><circle cx='11' cy='12' r='6'/><circle cx='29' cy='12' r='6'/><ellipse cx='20' cy='23' rx='15' ry='12'/></g><g fill='#fff'><circle cx='11' cy='12' r='4'/><circle cx='29' cy='12' r='4'/></g><g fill='#1c2230'><circle cx='11.500' cy='12.500' r='2'/><circle cx='28.500' cy='12.500' r='2'/></g><path d='M10 24q10 9 20 0' stroke='#1c2230' stroke-width='1.8' fill='none' stroke-linecap='round'/>`,
+    `<circle cx='20' cy='22' r='13.500' fill='#fff0a3'/><path d='M17 8q3-5 3 1 3-5 4 0' stroke='#e88f1a' stroke-width='2' fill='none' stroke-linecap='round'/>${eyes(20)}<path d='M15.500 24.500 20 22l4.500 2.500L20 29z' fill='#f08a1d'/>`,
+    `<path d='M6 7l10 5h8l10-5-2 16-12 12L8 23z' fill='#ff9a3d'/><path d='M8 22l9 1 3 5 3-5 9-1-12 13z' fill='#fff'/><path d='M8.500 10l5 3-4 4zM31.500 10l-5 3 4 4z' fill='#5b2b16'/>${eyes(20, 6, 1.9)}<circle cx='20' cy='29.500' r='2' fill='#1c2230'/>`,
+    `<path d='M7 6l8 6h10l8-6v18a13 11 0 0 1-26 0z' fill='#5a5470'/><path d='M10 11l4 3-4 3zM30 11l-4 3 4 3z' fill='#ffb3c7'/><g fill='#d9ff66'><circle cx='14' cy='21' r='3.200'/><circle cx='26' cy='21' r='3.200'/></g><path d='M14 18.500v5M26 18.500v5' stroke='#1c2230' stroke-width='1.8'/><path d='M18.500 26h3L20 28zM5 25l7 1M5 29l7-1M35 25l-7 1M35 29l-7-1' stroke='#fff' stroke-width='.9' fill='#ffb3c7'/>`,
+    `<g fill='#9c4f16'><circle cx='20' cy='20' r='16'/></g><g fill='#c56a1f'><circle cx='20' cy='6' r='4'/><circle cx='6' cy='20' r='4'/><circle cx='34' cy='20' r='4'/><circle cx='20' cy='34' r='4'/><circle cx='10' cy='10' r='4'/><circle cx='30' cy='10' r='4'/><circle cx='10' cy='30' r='4'/><circle cx='30' cy='30' r='4'/></g><circle cx='20' cy='21' r='10.500' fill='#ffd27a'/>${eyes(19, 4.5, 1.8)}<path d='M17.500 23h5L20 25.500z' fill='#5b2b16'/><path d='M16.500 27q3.500 2.500 7 0' stroke='#5b2b16' stroke-width='1.3' fill='none'/>`,
+    `<ellipse cx='20' cy='21' rx='14' ry='15' fill='#1f2940'/><path d='M20 13c-3-5-10-2-9 5 0 9 4 16 9 16s9-7 9-16c1-7-6-10-9-5z' fill='#fff'/>${eyes(18, 5, 1.9)}<path d='M16.500 21.500h7L20 26z' fill='#ffa42b'/>`,
+    `<path d='M8 7l8 4-6 6zM32 7l-8 4 6 6z' fill='#ff8fb0'/><circle cx='20' cy='21' r='14' fill='#ffc2d4'/>${eyes(17)}<ellipse cx='20' cy='25' rx='6.500' ry='4.600' fill='#ff8fb0'/><g fill='#9c3d5c'><ellipse cx='17.500' cy='25' rx='1.2' ry='1.8'/><ellipse cx='22.500' cy='25' rx='1.2' ry='1.8'/></g>`
+  ];
+  const leaf = (x, y, r) => `<path d='M${x} ${y}q5-6 10-2-5 5-10 2z' fill='#58b368' transform='rotate(${r} ${x} ${y})'/>`;
+  const FRUITS = [
+    // blåbær, kiwi, citron, jordbær, vindruer, appelsin, blomme, kirsebær
+    `<g fill='#3a5bd9'><circle cx='14' cy='25' r='9'/><circle cx='27' cy='24' r='8.500'/><circle cx='20' cy='13' r='8.500'/></g><g fill='#23398f'><path d='M20 9l1.500 2.500 3 .3-2 2.200.5 3-3-1.300-3 1.300.5-3-2-2.200 3-.3z'/><circle cx='14' cy='25' r='2.500'/><circle cx='27' cy='24' r='2.500'/></g>`,
+    `<circle cx='20' cy='20' r='15.500' fill='#8a5f35'/><circle cx='20' cy='20' r='13.300' fill='#8fd14a'/><ellipse cx='20' cy='20' rx='4.500' ry='5.500' fill='#f3f7d0'/><g fill='#22301a'>${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<ellipse cx='20' cy='11.500' rx='1' ry='1.900' transform='rotate(${a} 20 20)'/>`).join("")}</g>`,
+    `<g transform='rotate(-25 20 20)'><path d='M3 20q3-2 5-5 12-12 24 0 2 3 5 5-3 2-5 5-12 12-24 0-2-3-5-5z' fill='#ffe34d'/><path d='M11 16q7-6 14-3' stroke='#fff9c9' stroke-width='2.500' fill='none' stroke-linecap='round'/></g>${leaf(27, 9, -10)}`,
+    `<path d='M20 36C8 29 5 19 9 13q5-4 11-1 6-3 11 1c4 6 1 16-11 23z' fill='#f23b4b'/><path d='M20 13l-9-1 4-3-3-4 6 2 2-4 2 4 6-2-3 4 4 3z' fill='#4caf50'/><g fill='#ffe9a8'><circle cx='14' cy='18' r='1'/><circle cx='20' cy='19' r='1'/><circle cx='26' cy='18' r='1'/><circle cx='17' cy='24' r='1'/><circle cx='23' cy='24' r='1'/><circle cx='20' cy='29' r='1'/></g>`,
+    `<path d='M20 11V4' stroke='#7a5230' stroke-width='2.200'/>${leaf(20, 8, 0)}<g fill='#8b4fd1'><circle cx='11' cy='15' r='5'/><circle cx='20' cy='15' r='5'/><circle cx='29' cy='15' r='5'/><circle cx='15.500' cy='23' r='5'/><circle cx='24.500' cy='23' r='5'/><circle cx='20' cy='31' r='5'/></g><g fill='#cda6f7'><circle cx='9.500' cy='13.500' r='1.300'/><circle cx='18.500' cy='13.500' r='1.300'/><circle cx='27.500' cy='13.500' r='1.300'/><circle cx='14' cy='21.500' r='1.300'/><circle cx='23' cy='21.500' r='1.300'/><circle cx='18.500' cy='29.500' r='1.300'/></g>`,
+    `<circle cx='20' cy='20' r='15.500' fill='#ff8c1a'/><circle cx='20' cy='20' r='13' fill='#ffe0b0'/><g fill='#ffa53d'>${[0, 60, 120, 180, 240, 300].map(a => `<path d='M20 18.500l-4.600-8q4.600-3.500 9.200 0z' transform='rotate(${a} 20 20)'/>`).join("")}</g>`,
+    `<path d='M20 9V4' stroke='#7a5230' stroke-width='2.200'/>${leaf(20, 7, 0)}<ellipse cx='20' cy='22' rx='13' ry='14' fill='#5d3fb0'/><path d='M20 9q-6 12 0 26' stroke='#40297f' stroke-width='1.600' fill='none'/><ellipse cx='13' cy='17' rx='2.200' ry='4' fill='#b49bf0' transform='rotate(20 13 17)'/>`,
+    `<path d='M12 25Q15 10 27 5M28 26Q28 13 27 5' stroke='#5e8c3a' stroke-width='2' fill='none'/>${leaf(26, 6, 40)}<g fill='#d81e4a'><circle cx='12' cy='27' r='8'/><circle cx='28' cy='28' r='8'/></g><g fill='#ff9db4'><circle cx='9.500' cy='24.500' r='2'/><circle cx='25.500' cy='25.500' r='2'/></g>`
+  ];
+  // Blokverden: egne 16×16-teksturer i rækkefølgen krystalmalm, græs, sand, mursten, ametyst, lava, sten, planker
+  const BLOCK_PNG = [
+    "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"
+  ];
+  const TEXTURES = {
+    kridt: (c, i) => {
+      const line = `stroke='${c}' fill='none' stroke-linecap='round'`;
+      const fill = [
+        `<path d='${hatch(i, 5, false)}' ${line} stroke-width='2' stroke-dasharray='6 .8 3 .6' opacity='.85'/>`,
+        `<path d='${hatch(i, 7, false)}${hatch(i + 9, 7, true)}' ${line} stroke-width='1.500' stroke-dasharray='5 .8' opacity='.85'/>`,
+        `<path d='M8 12Q12 6 16 12T24 12 32 12M8 20Q12 14 16 20T24 20 32 20M8 28Q12 22 16 28T24 28 32 28' ${line} stroke-width='2.200' stroke-dasharray='7 .7 3 .7' opacity='.85'/>`,
+        `<path d='M20 20q3-3 4 1t-5 5-8-5 7-10 13 8-10 13' ${line} stroke-width='2.100' stroke-dasharray='7 .8 4 .7' opacity='.85'/>`
+      ][i % 4];
+      return svgUrl(`<rect width='40' height='40' rx='6' fill='#24342f'/><path d='${wobbly(i)}' fill='${c}' fill-opacity='.2'/>${fill}<path d='${wobbly(i)}' ${line} stroke-width='2.400' stroke-dasharray='9 .6 5 .5'/><path d='${wobbly(i + 40)}' ${line} stroke-width='1' opacity='.6'/>`);
+    },
+    blyant: (c, i) => svgUrl(`<path d='${wobbly(i, 1.5, 38.5, 0.5)}' fill='#f8f3e4'/><path d='${hatch(i, 3.4, i % 2 === 1)}' stroke='${c}' stroke-width='2.700' stroke-linecap='round' opacity='.88'/><path d='${hatch(i + 5, 6, i % 2 === 0)}' stroke='${c}' stroke-width='1.300' stroke-linecap='round' opacity='.6'/><path d='${wobbly(i, 4, 36, 0.9)}${wobbly(i + 60, 4, 36, 1.2)}' fill='none' stroke='#3c3f4a' stroke-width='1.300'/>`),
+    akvarel: (c, i) => {
+      const j = k => jitter(i * 23 + k, 2.4);
+      const blob = `M${5 + j(1)} ${7 + j(2)}Q${13 + j(3)} ${1.5 + j(4) / 3} 22 3T${36 + j(5) / 2} ${8 + j(6)}Q40 20 ${36 + j(7) / 2} ${32 + j(8)}T20 37.500 ${5 + j(9)} ${33 + j(10)}Q0 21 ${5 + j(1)} ${7 + j(2)}z`;
+      return svgUrl(`<path d='${blob}' fill='#f3efe6'/><path d='${blob}' fill='${c}' opacity='.72'/><path d='${blob}' fill='none' stroke='${c}' stroke-width='2.400'/><ellipse cx='${25 + j(11)}' cy='${26 + j(12)}' rx='11' ry='8' fill='${c}' opacity='.65'/><ellipse cx='${14 + j(13)}' cy='${13 + j(14)}' rx='7' ry='5' fill='#fff' opacity='.42'/><circle cx='${29 + j(15)}' cy='${12 + j(16)}' r='2.200' fill='#fff' opacity='.35'/>`);
+    },
+    tegneserie: (c, i) => {
+      let dots = "";
+      for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) {
+        const r = Math.max(0, (x + y - 4) * 0.36);
+        if (r > 0) dots += `<circle cx='${6 + x * 4.8}' cy='${6 + y * 4.8}' r='${r.toFixed(2)}'/>`;
+      }
+      return svgUrl(`<rect x='1.500' y='1.500' width='37' height='37' rx='7' fill='${c}'/><g fill='#000' opacity='.3'>${dots}</g><path d='M7 17Q7 7 17 7' stroke='#fff' stroke-width='3.600' fill='none' stroke-linecap='round'/><circle cx='23' cy='7.500' r='1.900' fill='#fff'/><rect x='1.500' y='1.500' width='37' height='37' rx='7' fill='none' stroke='#0b0d14' stroke-width='3'/>`);
+    },
+    donut: (c, i) => {
+      const colors = ["#fff", "#ffe34d", "#7be0ff", "#ff7fb0", "#9dff8a"];
+      let s = "";
+      for (let k = 0; k < 10; k++) s += `<rect x='18.700' y='6' width='2.600' height='5.200' rx='1.300' fill='${colors[(k + i) % 5]}' transform='rotate(${k * 36 + i * 11} 20 20) rotate(${k * 67} 20 8.600)'/>`;
+      return svgUrl(`<path fill-rule='evenodd' d='M20 1a19 19 0 1 0 .1 0zM20 14a6 6 0 1 1-.1 0z' fill='#d99a55'/><path fill-rule='evenodd' d='M20 3.500q5-1.500 9 2t6 8 1 10-5 8-10 4-9-1-7-7-1-10 6-10 10-4zM20 12.500a7.500 7.500 0 1 0 .1 0z' fill='${c}'/>${s}`);
+    },
+    bobler: (c, i) => svgUrl(`<circle cx='20' cy='20' r='18' fill='${c}' opacity='.5'/><circle cx='20' cy='20' r='17.200' fill='none' stroke='${c}' stroke-width='2.600'/><path d='M34 20a14 14 0 0 1-14 14' stroke='#fff' stroke-width='2.200' fill='none' opacity='.55' stroke-linecap='round'/><ellipse cx='13' cy='12' rx='5' ry='3.200' fill='#fff' opacity='.92' transform='rotate(-38 13 12)'/><circle cx='${27 - i % 3}' cy='${27 - i % 2}' r='${3 + i % 3}' fill='#fff' opacity='.24'/>`),
+    galakse: (c, i) => {
+      let stars = "";
+      for (let k = 0; k < 11; k++) stars += `<circle cx='${20 + jitter(i * 50 + k, 17)}' cy='${20 + jitter(i * 50 + k + 20, 17)}' r='${0.5 + (k % 3) * 0.35}'/>`;
+      const thing = i % 2 === 0
+        ? `<circle cx='20' cy='20' r='8.500' fill='${c}'/><path d='M20 11.500a8.500 8.500 0 0 1 0 17 11 11 0 0 0 0-17z' fill='#05071a' opacity='.4'/><ellipse cx='20' cy='20' rx='15' ry='4' fill='none' stroke='#fff' stroke-opacity='.8' stroke-width='1.600' transform='rotate(-22 20 20)'/><path d='M12.500 17a8.500 8.500 0 0 1 14-3l-13 5.500z' fill='${c}'/>`
+        : `<g fill='none' stroke='${c}' stroke-width='3' stroke-linecap='round'><path d='M20 20q2-6 8-3t4 11'/><path d='M20 20q-2 6-8 3t-4-11'/></g><circle cx='20' cy='20' r='4.200' fill='#fff'/><circle cx='20' cy='20' r='7' fill='${c}' opacity='.45'/>`;
+      return svgUrl(`<defs><radialGradient id='g'><stop stop-color='${c}' stop-opacity='.75'/><stop offset='1' stop-color='${c}' stop-opacity='.12'/></radialGradient></defs><rect width='40' height='40' rx='8' fill='#14123a'/><rect width='40' height='40' rx='8' fill='url(#g)'/><g fill='#fff'>${stars}</g>${thing}<rect x='.8' y='.8' width='38.400' height='38.400' rx='7.500' fill='none' stroke='${c}' stroke-width='1.600' opacity='.85'/>`);
+    },
+    dyr: (c, i) => svgUrl(`<rect width='40' height='40' rx='10' fill='${c}'/><path d='M0 30h40v0a10 10 0 0 1-10 10H10A10 10 0 0 1 0 30z' fill='#000' opacity='.1'/>${ANIMALS[i]}`),
+    frugt: (c, i) => svgUrl(`<rect width='40' height='40' rx='9' fill='${c}'/><rect x='1' y='1' width='38' height='38' rx='8' fill='none' stroke='#fff' stroke-opacity='.55' stroke-width='1.600'/>${FRUITS[i]}`),
+    blokverden: (c, i) => `url("data:image/png;base64,${BLOCK_PNG[i]}")`
+  };
   // I DOM'en bruges CSS-variabler, så alle synlige brikker skifter farve sammen med designet
+  // og --x1..8 er den tilsvarende tekstur i de designs, der har tegninger
+  function setTile(el, v) {
+    el.style.setProperty("--tc", cssColor(v));
+    el.style.setProperty("--tx", `var(--x${v})`);
+  }
   const cssColor = v => `var(--c${v})`;
 
   const RAW_SHAPES = [
@@ -1454,7 +1690,7 @@
   // kandidater, beregnet ud fra (kode, rundenummer, forsøg). Må én spiller springe en kandidat
   // over, fordi hans bræt er for fuldt, er begge spillere tilbage i takt i næste runde.
   // Hæv SEED_RULES, hvis brikker, vægte eller uddeling ændres: samme kode giver da nye brikker.
-  const SEED_RULES = "bbf1";
+  const SEED_RULES = "bbf3";
 
   function normalizeCode(text) {
     return String(text).normalize("NFC").toUpperCase().replace(/[^\p{L}\p{N}]/gu, "").slice(0, 24);
@@ -1630,10 +1866,142 @@
     return picked;
   }
 
+  // Hjælperunde: i første runde (brættet er halvfyldt) og derefter hver tredje runde vælges de tre brikker, der kan rydde mest på netop dette bræt.
+  const HELP_EVERY = 3;
+  const isHelpRound = round => round === 1 || (round > 0 && round % HELP_EVERY === 0);
+  const HELP_WEIGHT = [0, 1, 2, 6, 14.4, 24, 36]; // samme vægte som i pointene
+
+  function countBits(x) {
+    x -= (x >>> 1) & 0x55555555;
+    x = (x & 0x33333333) + ((x >>> 2) & 0x33333333);
+    return Math.imul((x + (x >>> 4)) & 0x0F0F0F0F, 0x01010101) >>> 24;
+  }
+
+  function countLines(lo, hi) { // lo/hi: brættet inkl. den nye brik, før rydning
+    let n = 0;
+    for (let i = 0; i < 4; i++) {
+      if (((lo >>> (i * 8)) & 255) === 255) n++;
+      if (((hi >>> (i * 8)) & 255) === 255) n++;
+    }
+    let cols = lo & hi;
+    cols &= cols >>> 16;
+    cols &= cols >>> 8;
+    return n + countBits(cols & 255);
+  }
+
+  // Byg sættet brik for brik og behold hele tiden de mest lovende brætter (beam search).
+  // Alt er deterministisk: samme kode, runde og bræt giver samme brikker på alle telefoner.
+  function dealHelpTrio(lo, hi, code, round) {
+    const BEAM = 20;
+    const rnd = seededRandom(code, round, "hjaelp");
+    const taste = SHAPES.map(() => rnd() * 3); // lidt variation, så det ikke altid er samme brikker
+    let beam = [{ lo, hi, base: 0, lines: 0, value: 0, prev: null }];
+    let nodes = 0;
+    for (let depth = 0; depth < 3; depth++) {
+      const next = [];
+      const seen = new Set();
+      let floor = -Infinity;
+      for (const st of beam) {
+        for (const shape of SHAPES) {
+          for (const pl of shape.placements) {
+            if ((st.lo & pl.lo) !== 0 || (st.hi & pl.hi) !== 0) continue;
+            nodes++;
+            const lines = countLines(st.lo | pl.lo, st.hi | pl.hi);
+            let nlo = (st.lo | pl.lo) >>> 0;
+            let nhi = (st.hi | pl.hi) >>> 0;
+            if (lines > 0) [nlo, nhi] = applyClearBB(st.lo, st.hi, pl.lo, pl.hi);
+            const left = countBits(nlo) + countBits(nhi);
+            const base = st.base + HELP_WEIGHT[Math.min(lines, 6)] * 3 + taste[shape.idx];
+            const value = base - left * 2 + (left === 0 ? 30 : 0);
+            if (value <= floor) continue;
+            const id = `${nlo},${nhi}`;
+            if (seen.has(id)) continue;
+            seen.add(id);
+            next.push({ lo: nlo, hi: nhi, base, lines: st.lines + lines, value, prev: st, shape, r: pl.r, c: pl.c });
+            if (next.length >= BEAM * 4) {
+              next.sort((a, b) => b.value - a.value);
+              next.length = BEAM;
+              floor = next[BEAM - 1].value;
+            }
+          }
+        }
+      }
+      if (next.length === 0) return null;
+      next.sort((a, b) => b.value - a.value);
+      beam = next.slice(0, BEAM);
+    }
+    const best = beam[0];
+    if (best.lines === 0) return null; // intet at hjælpe med: giv en normal runde
+    const path = [best.prev.prev, best.prev, best];
+    // Bland pladserne, så rækkefølgen ikke er givet på forhånd
+    const slots = PERMS_6[Math.floor(rnd() * 6)];
+    const shapes = new Array(3);
+    path.forEach((m, i) => { shapes[slots[i]] = m.shape; });
+    return {
+      shapes,
+      solution: path.map((m, i) => ({ slotIndex: slots[i], shape: m.shape, r: m.r, c: m.c })),
+      lines: best.lines,
+      nodes
+    };
+  }
+
+  // Startbræt: omkring halvt fyldt med tilfældige brikker, bestemt af koden. Af flere forslag
+  // vælges det med flest næsten fyldte linjer og færrest huller, så man kan rydde fra start.
+  const START_CELLS = 30;
+  function dealStartBoard(code) {
+    let best = null;
+    let bestScore = -Infinity;
+    for (let t = 0; t < 40; t++) {
+      const rnd = seededRandom(code, "start", t);
+      const g = Array.from({ length: 8 }, () => Array(8).fill(0));
+      let lo = 0, hi = 0, cells = 0;
+      for (let tries = 0; tries < 200 && cells < START_CELLS; tries++) {
+        const shape = pickWeighted(SHAPES, rnd);
+        const pl = shape.placements[Math.floor(rnd() * shape.placements.length)];
+        const color = 1 + Math.floor(rnd() * 8);
+        if (cells + shape.size > START_CELLS + 2) continue;
+        if ((lo & pl.lo) !== 0 || (hi & pl.hi) !== 0) continue;
+        if (countLines(lo | pl.lo, hi | pl.hi) > 0) continue; // ingen færdige linjer fra start
+        lo = (lo | pl.lo) >>> 0;
+        hi = (hi | pl.hi) >>> 0;
+        cells += shape.size;
+        for (const [dr, dc] of shape.cells) g[pl.r + dr][pl.c + dc] = color;
+      }
+      let score = 0;
+      for (let i = 0; i < 8; i++) {
+        let row = 0, col = 0;
+        for (let j = 0; j < 8; j++) {
+          if (g[i][j]) row++;
+          if (g[j][i]) col++;
+          if (!g[i][j]) {
+            const open = (i > 0 && !g[i - 1][j]) + (i < 7 && !g[i + 1][j]) + (j > 0 && !g[i][j - 1]) + (j < 7 && !g[i][j + 1]);
+            if (open === 0) score -= 8;
+            else if (open === 1) score -= 1;
+          }
+        }
+        score += (row >= 5 ? (row - 4) * 3 : 0) + (col >= 5 ? (col - 4) * 3 : 0);
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        best = g;
+      }
+    }
+    return best;
+  }
+
   function dealVerifiedTrio(currentGrid, mode, code, round) {
     const t0 = performance.now();
     const [lo, hi] = gridToBitboard(currentGrid);
     const NODE_BUDGET = 4000;
+    const help = isHelpRound(round) ? dealHelpTrio(lo, hi, code, round) : null;
+    if (help) {
+      return {
+        shapes: help.shapes,
+        colors: assignColors(seededRandom(code, round, "farver")),
+        solution: help.solution,
+        meta: { solvable: true, rescued: null, help: help.lines, tries: 1, nodes: help.nodes, ms: performance.now() - t0 }
+      };
+    }
     let totalNodes = 0;
     let totalTries = 0;
 
@@ -1773,11 +2141,16 @@
     osc.stop(t + dur + 0.02);
   }
 
+  function buzz(pattern) {
+    if (!vibration || !navigator.vibrate) return;
+    try { navigator.vibrate(pattern); } catch (_) {}
+  }
+
   const SFX = {
     pick() { playTone(240, 320, 0.045, "sine", 0.04); },
     place() {
       playTone(260, 115, 0.085, "triangle", 0.11);
-      if (!muted && navigator.vibrate) try { navigator.vibrate(10); } catch (_) {}
+      buzz(10);
     },
     clear(lines, combo) {
       // Pentaton skala: hver combo starter et trin højere, så en god stime kan høres
@@ -1791,12 +2164,20 @@
         playTone(f, f, 0.2, "sine", 0.085, i * 0.05);
         if (combo >= 4) playTone(f / 2, f / 2, 0.16, "triangle", 0.045, i * 0.05);
       }
-      if (!muted && navigator.vibrate) try { navigator.vibrate(lines >= 2 || combo >= 4 ? [16, 26, 30] : 18); } catch (_) {}
+      buzz(lines >= 2 || combo >= 4 ? [16, 26, 30] : 18);
+    },
+    marks() {
+      [1046.5, 1318.5, 1568].forEach((n, i) => playTone(n, n, 0.12, "sine", 0.045, 0.14 + i * 0.09));
     },
     bonus() {
       [880, 1174.66, 1760].forEach((n, i) => playTone(n, n, 0.16, "triangle", 0.07, 0.22 + i * 0.06));
     },
-    comboLost() { playTone(300, 170, 0.2, "triangle", 0.07); },
+    comboLost(shown) {
+      playTone(300, 170, 0.2, "triangle", 0.07);
+      if (shown >= 5) playTone(220, 110, 0.32, "triangle", 0.08, 0.16);
+      if (shown >= 10) playTone(150, 60, 0.5, "sawtooth", 0.05, 0.36);
+      buzz(shown >= 10 ? [60, 40, 120] : 45);
+    },
     reject() { playTone(190, 140, 0.07, "sine", 0.05); },
     allClear() {
       const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
@@ -1805,7 +2186,7 @@
     gameOver() {
       playTone(329.6, 293.7, 0.22, "sine", 0.07, 0);
       playTone(261.6, 220.0, 0.34, "sine", 0.07, 0.18);
-      if (!muted && navigator.vibrate) try { navigator.vibrate([35, 35, 50]); } catch (_) {}
+      buzz([35, 35, 50]);
     }
   };
 
@@ -1824,6 +2205,7 @@
   const scorePreviewEl = document.getElementById("scorePreview");
   const fxCanvas = document.getElementById("fxCanvas");
   const goMoveEl = document.getElementById("goMove");
+  const tierTagEl = document.getElementById("tierTag");
   const brandSubEl = document.getElementById("brandSub");
   const newGameModal = document.getElementById("newGameModal");
   const ngTextEl = document.getElementById("ngText");
@@ -1879,7 +2261,12 @@
 
   function paintSkin(el, skin) {
     el.dataset.skin = skin.id;
-    skin.colors.forEach((c, i) => el.style.setProperty(`--c${i + 1}`, c));
+    // Teksturerne tegnes først, når designet bruges første gang
+    if (!skin.tex) skin.tex = skin.colors.map((c, i) => TEXTURES[skin.id] ? TEXTURES[skin.id](c, i) : "none");
+    skin.colors.forEach((c, i) => {
+      el.style.setProperty(`--c${i + 1}`, c);
+      el.style.setProperty(`--x${i + 1}`, skin.tex[i]);
+    });
   }
 
   function applySkin() {
@@ -1964,6 +2351,16 @@
   let undoBlock = "start";
   let gameCode = randomCode(); // alle spil har en kode, så ethvert spil kan blive en dyst
   let roundNo = 0;
+
+  // Bonustal på brættet: felt (0-63) -> tal (1-9). Nye tal for hvert 10. træk, tæller ned pr. træk
+  const MARK_EVERY = 10;
+  const MARK_COUNT = 3;
+  const MARK_POINTS = 20; // målt på originalen: 20 point gange tallet
+  let marks = new Map();
+  let movesSinceMarks = 0;
+  let markWave = 0;
+  let helpLines = 0;        // >0 i en hjælperunde: så mange linjer kan brikkerne rydde
+  let comboShield = false;  // runden efter en hjælperunde: pladen er ryddet, så comboen er fredet
   let isDuel = false;          // startet med en indtastet kode: altid i Fair-tilstand
   let fairAllGame = true;      // kun spil i ren Fair-tilstand kan sammenlignes
   let gameOverTimer = null;
@@ -2043,7 +2440,7 @@
         el.style.removeProperty("transition-delay");
         if (v !== 0) {
           el.classList.add("filled");
-          el.style.setProperty("--tc", cssColor(v));
+          setTile(el, v);
           if (pop) el.classList.add("pop-in");
         }
       }
@@ -2063,7 +2460,7 @@
         const t = document.createElement("div");
         if (occ.has(r * 8 + c)) {
           t.className = "mini-tile";
-          t.style.setProperty("--tc", colHex);
+          setTile(t, piece.color);
         } else {
           t.className = "mini-empty";
         }
@@ -2105,6 +2502,7 @@
   function setShownScore(v) {
     shownScore = v;
     scoreValEl.textContent = Math.round(v).toLocaleString("da-DK");
+    scoreValEl.classList.toggle("long", v >= 1e5);
   }
   function animateScoreTo(target) {
     cancelAnimationFrame(scoreAnim);
@@ -2128,13 +2526,16 @@
       scoreValEl.classList.add("bump");
     }
     bestValEl.textContent = highScore.toLocaleString("da-DK");
+    bestValEl.classList.toggle("long", highScore >= 1e5);
     const shown = combo - 1;
     comboLabelEl.textContent = shown > 0 ? `Combo ×${shown}` : "Combo";
     comboLabelEl.classList.toggle("active", combo > 0);
+    const tier = comboTier(Math.max(0, shown));
+    tierTagEl.textContent = tier > 1 ? tierText(tier) : "";
     boardEl.dataset.heat = shown >= 10 ? "3" : shown >= 5 ? "2" : shown >= 2 ? "1" : "0";
     // Prikkerne: grønne = runden har ryddet, comboen er sikret.
     // Gule = så mange brikker er der tilbage til at redde den. Rød = sidste chance.
-    const safe = trioClears > 0;
+    const safe = trioClears > 0 || comboShield;
     const left = safe ? 3 : tray.filter(Boolean).length;
     graceDotsEl.classList.toggle("safe", safe);
     graceDotsEl.classList.toggle("last", combo > 0 && !safe && left === 1);
@@ -2163,6 +2564,15 @@
 
   function updateSolverStatus(meta) {
     solverBarEl.classList.remove("warn", "danger");
+    const okay = !meta || (meta.solvable && !meta.rescued);
+    const note = helpLines > 0 ? `Hjælperunde: kan rydde ${helpLines} ${helpLines === 1 ? "linje" : "linjer"}`
+      : !okay ? ""
+      : comboShield && combo > 0 ? "Comboen er fredet i denne runde"
+      : isHelpRound(roundNo + 1) ? "Næste runde er en hjælperunde" : "";
+    if (note) {
+      solverTextEl.textContent = note;
+      return;
+    }
     if (!meta) {
       solverTextEl.textContent = "Solver klar";
       return;
@@ -2184,6 +2594,9 @@
     if (mode !== "fair") fairAllGame = false;
     roundNo += 1;
     const deal = dealVerifiedTrio(grid, mode, gameCode, roundNo);
+    comboShield = helpLines > 0;
+    helpLines = deal.meta.help || 0;
+    trayEl.classList.toggle("help", helpLines > 0);
     roundStartBoard = cloneGrid(grid);
     roundStartTrio = deal.shapes.map((shape, idx) => ({ shape, color: deal.colors[idx] }));
     roundSolution = deal.solution
@@ -2207,9 +2620,9 @@
     if (isGameOver) return;
     const pack = p => p && { id: p.shape.id, color: p.color };
     Store.set("savedGame", JSON.stringify({
-      v: 3, code: gameCode, roundNo, isDuel, fairAllGame, grid, score, combo, totalLines, maxCombo, trioClears, bestMove, startedNewRecord,
+      v: 3, code: gameCode, roundNo, helpLines, comboShield, marks: [...marks], movesSinceMarks, markWave, isDuel, fairAllGame, grid, score, combo, totalLines, maxCombo, trioClears, bestMove, startedNewRecord,
       undos, undosUsed, undoBlock,
-      undoState: undoState && { ...undoState, piece: pack(undoState.piece) },
+      undoState: undoState && { ...undoState, piece: pack(undoState.piece), marks: [...undoState.marks] },
       tray: tray.map(pack),
       startBoard: roundStartBoard,
       startTrio: roundStartTrio.map(pack),
@@ -2238,21 +2651,34 @@
       if (newSolution && (newSolution.length !== 3 || !newSolution.every(m => canPlace(Array.from({ length: 8 }, () => Array(8).fill(0)), m.shape, m.r, m.c)))) return false;
 
       const count = (v, max, fallback) => Number.isInteger(v) && v >= 0 && v <= max ? v : fallback;
+      const readMarks = (list, g) => new Map((Array.isArray(list) ? list : []).filter(m => Array.isArray(m)
+        && count(m[0], 63, -1) >= 0 && count(m[1], 9, 0) > 0 && g[Math.floor(m[0] / 8)][m[0] % 8] !== 0));
       const u = d.undoState;
       const newUndo = u && isGrid(u.grid) && count(u.slot, 2, -1) >= 0 && !newTray[u.slot] && u.piece
         && [u.score, u.highScore, u.combo, u.trioClears].every(n => Number.isInteger(n) && n >= 0)
-        ? { ...u, piece: unpack(u.piece) } : null;
+        ? {
+          ...u,
+          piece: unpack(u.piece),
+          marks: readMarks(u.marks, u.grid),
+          movesSinceMarks: count(u.movesSinceMarks, 999, 0),
+          markWave: count(u.markWave, 99999, 0)
+        } : null;
 
       undos = count(d.undos, UNDO_MAX, UNDO_START);
       undosUsed = count(d.undosUsed, 99999, 0);
       undoState = newUndo;
       undoBlock = typeof d.undoBlock === "string" ? d.undoBlock : "start";
       grid = d.grid;
+      marks = readMarks(d.marks, grid);
+      movesSinceMarks = count(d.movesSinceMarks, 999, 0);
+      markWave = count(d.markWave, 99999, 0);
       [score, combo, totalLines, maxCombo, trioClears, bestMove] = nums;
       startedNewRecord = !!d.startedNewRecord;
       if (d.v === 3 && normalizeCode(d.code) && Number.isInteger(d.roundNo) && d.roundNo >= 0) {
         gameCode = normalizeCode(d.code);
         roundNo = d.roundNo;
+        helpLines = Number.isInteger(d.helpLines) && d.helpLines > 0 ? d.helpLines : 0;
+        comboShield = d.comboShield === true;
         isDuel = !!d.isDuel;
         fairAllGame = !!d.fairAllGame;
       } else {
@@ -2281,6 +2707,7 @@
 
   function triggerGameOver() {
     isGameOver = true;
+    renderMarks();
     Store.del("savedGame");
     SFX.gameOver();
     if (score > highScore) {
@@ -2336,6 +2763,20 @@
     }, 1150);
   }
 
+  // Startbrættet toner frem række for række. Kun opacity og transform, så det kører glat
+  function revealBoard() {
+    if (reduceMotion.matches) return;
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        if (grid[r][c] === 0) continue;
+        cellEls[r][c].animate([
+          { transform: "scale(0.3)", opacity: 0 },
+          { transform: "none", opacity: 1 }
+        ], { duration: 200, delay: (7 - r) * 28 + c * 8, easing: "ease-out", fill: "backwards" });
+      }
+    }
+  }
+
   // Husk antal forsøg og bedste score pr. kode (de seneste 40)
   function loadCodes() {
     try {
@@ -2364,6 +2805,11 @@
     isDuel = !!code;
     fairAllGame = true;
     roundNo = 0;
+    marks = new Map();
+    movesSinceMarks = 0;
+    markWave = 0;
+    helpLines = 0;
+    comboShield = false;
     updateCode(gameCode, e => { e.plays += 1; });
     newGameModal.classList.remove("open");
     updateModeUi();
@@ -2372,7 +2818,7 @@
     exitProofMode(false);
     fxLayer.innerHTML = "";
     goModal.classList.remove("open");
-    grid = Array.from({ length: 8 }, () => Array(8).fill(0));
+    grid = dealStartBoard(gameCode);
     score = 0;
     combo = 0;
     totalLines = 0;
@@ -2386,6 +2832,8 @@
     undoState = null;
     undoBlock = "start";
     renderBoard(grid);
+    renderMarks();
+    revealBoard();
     renderHud();
     dealNewRound();
     saveGame();
@@ -2474,7 +2922,7 @@
       g.style.top = `${cell.offsetTop}px`;
       g.style.width = `${cell.offsetWidth}px`;
       g.style.height = `${cell.offsetHeight}px`;
-      g.style.setProperty("--tc", cssColor(snapshot[r][c]));
+      setTile(g, snapshot[r][c]);
       fxLayer.appendChild(g);
       if (placedSet.has(k)) {
         g.animate([{ transform: `translate(${from.dx}px, ${from.dy}px)` }, { transform: "none" }],
@@ -2521,6 +2969,95 @@
       .onfinish = () => { el.remove(); if (activePop === el) activePop = null; };
   }
 
+  // ---- Bonustal ----
+  const marksLayer = document.getElementById("marksLayer");
+  const markEls = new Map();
+
+  function renderMarks() {
+    for (const [k, el] of markEls) {
+      if (!marks.has(k)) {
+        el.remove();
+        markEls.delete(k);
+      }
+    }
+    for (const [k, n] of marks) {
+      let el = markEls.get(k);
+      if (!el) {
+        el = document.createElement("div");
+        el.className = "mark";
+        el.style.gridArea = `${Math.floor(k / 8) + 1} / ${k % 8 + 1}`;
+        marksLayer.appendChild(el);
+        markEls.set(k, el);
+      }
+      if (el.textContent !== String(n)) el.textContent = String(n);
+      el.classList.toggle("last", n === 1);
+    }
+    marksLayer.classList.toggle("hidden", isGameOver || proofMode);
+  }
+
+  // Kaldes efter hvert træk, når ryddede felter er fjernet
+  function advanceMarks(cleared) {
+    for (const k of cleared) {
+      if (!marks.has(k)) continue;
+      const cell = cellEls[Math.floor(k / 8)][k % 8];
+      const el = document.createElement("div");
+      el.className = "mark-points";
+      el.textContent = `+${marks.get(k) * MARK_POINTS}`;
+      el.style.left = `${cell.offsetLeft + cell.offsetWidth / 2}px`;
+      el.style.top = `${cell.offsetTop + cell.offsetHeight / 2}px`;
+      fxLayer.appendChild(el);
+      el.animate([
+        { transform: "translate(-50%, -50%) scale(0.6)", opacity: 0 },
+        { transform: "translate(-50%, -80%) scale(1.25)", opacity: 1, offset: 0.2 },
+        { transform: "translate(-50%, -190%) scale(1)", opacity: 0 }
+      ], { duration: 950, delay: 120, easing: "ease-out", fill: "both" }).onfinish = () => el.remove();
+      marks.delete(k);
+    }
+    for (const [k, n] of [...marks]) {
+      if (n > 1) {
+        marks.set(k, n - 1);
+        continue;
+      }
+      // Tiden er gået: tallet forsvinder, og blokken bliver liggende
+      marks.delete(k);
+      const el = markEls.get(k);
+      markEls.delete(k);
+      if (el) el.animate([{ transform: "none", opacity: 1 }, { transform: "scale(1.7)", opacity: 0 }],
+        { duration: 260, easing: "ease-out", fill: "forwards" }).onfinish = () => el.remove();
+    }
+    renderMarks();
+    for (const el of markEls.values()) {
+      el.animate([{ transform: "scale(1.22)" }, { transform: "none" }], { duration: 180, easing: "ease-out" });
+    }
+
+    movesSinceMarks += 1;
+    if (movesSinceMarks < MARK_EVERY) return;
+    const free = [];
+    for (let k = 0; k < 64; k++) if (grid[Math.floor(k / 8)][k % 8] !== 0 && !marks.has(k)) free.push(k);
+    if (free.length < MARK_COUNT) return; // næsten tom plade: prøv igen efter næste træk
+    movesSinceMarks = 0;
+    markWave += 1;
+    // Koden bestemmer tallene, så begge spillere i en dyst får samme værdier
+    const rnd = seededRandom(gameCode, "tal", markWave);
+    const values = Array.from({ length: MARK_COUNT }, () => 1 + Math.floor(rnd() * 9));
+    const fresh = values.map(v => {
+      const [k] = free.splice(Math.floor(rnd() * free.length), 1);
+      marks.set(k, v);
+      return k;
+    });
+    renderMarks();
+    fresh.forEach((k, i) => markEls.get(k).animate([
+      { transform: "scale(0) rotate(-120deg)", opacity: 0 },
+      { transform: "scale(1.25)", opacity: 1, offset: 0.7 },
+      { transform: "none", opacity: 1 }
+    ], { duration: 340, delay: 140 + i * 90, easing: "ease-out", fill: "backwards" }));
+    SFX.marks();
+    if (Store.get("marksSeen", "0") !== "1") {
+      Store.set("marksSeen", "1");
+      showToast("Ryd et tal, før det når 0: 20 point × tallet");
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // 8. Point, combo og placering af brik
   // ---------------------------------------------------------------------------
@@ -2530,7 +3067,10 @@
   const LINE_WEIGHT = [0, 1, 2, 6, 14.4, 24, 36];
   const POINT_UNIT = 500 / 9;
   const ALL_CLEAR_BONUS = 300;
-  const comboTier = shown => shown >= 10 ? 2 : shown >= 5 ? 1.5 : 1;
+  // Til og med combo 14 som i originalen. Derefter vokser den mere, så en lang stime er noget værd.
+  const COMBO_TIERS = [[40, 5], [30, 4], [20, 3], [15, 2.5], [10, 2], [5, 1.5], [0, 1]];
+  const comboTier = shown => COMBO_TIERS.find(([from]) => shown >= from)[1];
+  const tierText = t => `${String(t).replace(".", ",")}×`;
 
   function clearPoints(lines, streak) {
     return Math.round(LINE_WEIGHT[Math.min(lines, 6)] * streak * comboTier(streak - 1) * POINT_UNIT);
@@ -2544,8 +3084,8 @@
     const streak = combo + 1;
     res.cross = fullRows.length > 0 && fullCols.length > 0;
     res.clear = clearPoints(lines, streak);
-    if (streak - 1 === 5) res.bonuses.push("NU 1,5× POINT");
-    if (streak - 1 === 10) res.bonuses.push("NU 2× POINT");
+    const tier = comboTier(streak - 1);
+    if (streak > 1 && tier > comboTier(streak - 2)) res.bonuses.push(`NU ${tierText(tier)} POINT`);
     const mine = new Set(piece.shape.cells.map(([dr, dc]) => (r0 + dr) * 8 + c0 + dc));
     res.allClear = true;
     for (let r = 0; r < 8 && res.allClear; r++) {
@@ -2558,7 +3098,13 @@
       res.clear += ALL_CLEAR_BONUS;
       res.bonuses.push(`ALT RYDDET +${ALL_CLEAR_BONUS}`);
     }
-    res.total += res.clear;
+    // Bonustal i de ryddede linjer. Et tal i et kryds tæller kun én gang
+    let markSum = 0;
+    for (const [k, n] of marks) {
+      if (fullRows.includes(Math.floor(k / 8)) || fullCols.includes(k % 8)) markSum += n;
+    }
+    if (markSum > 0) res.bonuses.push(`BONUSTAL +${markSum * MARK_POINTS}`);
+    res.total += res.clear + markSum * MARK_POINTS;
     return res;
   }
 
@@ -2571,7 +3117,8 @@
     const res = scoreMove(piece, r0, c0, fullRows, fullCols);
 
     const before = {
-      grid: cloneGrid(grid), slot: slotIdx, piece, score, highScore, startedNewRecord, combo, trioClears
+      grid: cloneGrid(grid), slot: slotIdx, piece, score, highScore, startedNewRecord, combo, trioClears,
+      marks: new Map(marks), movesSinceMarks, markWave
     };
 
     const placedSet = new Set();
@@ -2637,6 +3184,8 @@
       renderBoard(grid);
     }
 
+    advanceMarks(clrSet);
+
     // De lagte fliser, der bliver liggende, glider fra fingeren og klikker på plads
     placedSet.forEach(k => {
       if (clrSet.has(k)) return;
@@ -2655,10 +3204,9 @@
     }
     if (tray.every(p => p === null)) {
       // Comboen lever, så længe hver runde på tre brikker rydder mindst én linje
-      if (combo > 0 && trioClears === 0) {
+      if (combo > 0 && trioClears === 0 && !comboShield) {
         if (combo >= 3) {
-          showToast(`Combo ×${combo - 1} brudt: runden ryddede ingen linjer`);
-          SFX.comboLost();
+          comboBroken(combo - 1);
           comboLabelEl.classList.add("broken");
           setTimeout(() => comboLabelEl.classList.remove("broken"), 500);
         }
@@ -2671,6 +3219,36 @@
     }
     renderHud(true);
     saveGame();
+  }
+
+  // Jo længere stimen var, jo hårdere føles det
+  function comboBroken(shown) {
+    const tier = comboTier(shown);
+    showToast(tier > 1 ? `Runden ryddede ingen linjer: tilbage til 1× point` : "Runden ryddede ingen linjer");
+    SFX.comboLost(shown);
+    if (activePop) activePop.remove();
+    const el = document.createElement("div");
+    el.className = "float-pop broken";
+    [["fp-title", "COMBO BRUDT"], ["fp-points", tier > 1 ? `×${shown} og ${tierText(tier)} point tabt` : `×${shown} tabt`]].forEach(([cls, txt]) => {
+      const d = document.createElement("div");
+      d.className = cls;
+      d.textContent = txt;
+      el.appendChild(d);
+    });
+    fxLayer.appendChild(el);
+    activePop = el;
+    el.animate([
+      { opacity: 0, transform: "translate(-50%, -50%) scale(1.7)" },
+      { opacity: 1, transform: "translate(-50%, -50%) scale(1)", offset: 0.14 },
+      { opacity: 1, transform: "translate(-50%, -46%) scale(1) rotate(-2deg)", offset: 0.7 },
+      { opacity: 0, transform: "translate(-50%, 40%) scale(0.9) rotate(-9deg)" }
+    ], { duration: shown >= 10 ? 1700 : 1300, easing: "ease-in", fill: "forwards" })
+      .onfinish = () => { el.remove(); if (activePop === el) activePop = null; };
+    if (shown >= 5) {
+      boardEl.classList.remove("shake");
+      void boardEl.offsetWidth;
+      boardEl.classList.add("shake");
+    }
   }
 
   const UNDO_WHY = {
@@ -2709,6 +3287,9 @@
     score = u.score;
     combo = u.combo;
     trioClears = u.trioClears;
+    marks = u.marks;
+    movesSinceMarks = u.movesSinceMarks;
+    markWave = u.markWave;
     startedNewRecord = u.startedNewRecord;
     if (highScore !== u.highScore) {
       highScore = u.highScore;
@@ -2720,6 +3301,7 @@
     undoBlock = "used";
 
     renderBoard(grid);
+    renderMarks();
     renderTray();
     renderHud();
     saveGame();
@@ -2731,7 +3313,7 @@
       const g = document.createElement("div");
       g.className = "ghost-tile";
       g.style.cssText = `left:${cell.offsetLeft}px;top:${cell.offsetTop}px;width:${cell.offsetWidth}px;height:${cell.offsetHeight}px`;
-      g.style.setProperty("--tc", cssColor(v));
+      setTile(g, v);
       fxLayer.appendChild(g);
       const dx = slotRect.left + slotRect.width / 2 - br.left - cell.offsetLeft - cell.offsetWidth / 2;
       const dy = slotRect.top + slotRect.height / 2 - br.top - cell.offsetTop - cell.offsetHeight / 2;
@@ -2803,6 +3385,7 @@
     const x0 = layoutMarks(metrics);
     const y0 = x0;
     previewLayer.style.setProperty("--mark", cssColor(piece.color));
+    previewLayer.style.setProperty("--mark-tx", `var(--x${piece.color})`);
     // Kun de linjer, brikken faktisk kan fuldføre, får et lag
     const possible = new Set();
     for (const pl of piece.shape.placements) {
@@ -2973,7 +3556,7 @@
         const d = document.createElement("div");
         if (occ.has(r * 8 + c)) {
           d.className = "drag-tile";
-          d.style.setProperty("--tc", colHex);
+          setTile(d, piece.color);
         }
         el.appendChild(d);
       }
@@ -3247,7 +3830,7 @@
     [1, 3, 4].forEach(v => {
       const t = document.createElement("div");
       t.className = "mini-tile";
-      t.style.setProperty("--tc", cssColor(v));
+      setTile(t, v);
       demo.appendChild(t);
     });
     const name = document.createElement("span");
@@ -3282,19 +3865,38 @@
   document.getElementById("menuCloseBtn").addEventListener("click", () => menuModal.classList.remove("open"));
   menuModal.addEventListener("click", e => { if (e.target === menuModal) menuModal.classList.remove("open"); });
 
-  muteBtn.addEventListener("click", () => {
+  const soundToggle = document.getElementById("soundToggle");
+  const vibrationToggle = document.getElementById("vibrationToggle");
+  vibrationToggle.style.display = navigator.vibrate ? "" : "none"; // fx iPhone kan ikke
+
+  function renderToggles() {
+    updateMuteIcon();
+    soundToggle.setAttribute("aria-checked", String(!muted));
+    vibrationToggle.setAttribute("aria-checked", String(vibration));
+  }
+  function toggleSound() {
     muted = !muted;
     Store.set("muted", muted ? "1" : "0");
-    updateMuteIcon();
+    Store.set("vibration", vibration ? "1" : "0"); // skal ikke længere følge lyden
+    renderToggles();
     if (!muted) SFX.pick();
+  }
+  muteBtn.addEventListener("click", toggleSound);
+  soundToggle.addEventListener("click", toggleSound);
+  vibrationToggle.addEventListener("click", () => {
+    vibration = !vibration;
+    Store.set("vibration", vibration ? "1" : "0");
+    renderToggles();
+    buzz(25);
   });
+
 
   function openNewGame(code = "") {
     cancelDrag(false);
     codeInput.value = code;
     ngTextEl.textContent = code
-      ? `Du er udfordret på koden ${code}. I får samme brikker, og højeste score vinder.`
-      : "Skriv samme kode på to telefoner. I får samme brikker, og højeste score vinder.";
+      ? `Du er udfordret på koden ${code}. Højeste score vinder.`
+      : "Skriv samme kode på to telefoner. I får samme brikker, og hver tredje runde får I hver især hjælp til jeres eget bræt.";
     newGameModal.classList.add("open");
   }
 
@@ -3352,22 +3954,38 @@
   });
 
 
-  updateMuteIcon();
+  renderToggles();
   layoutMarks(getBoardMetrics()); // bygges ved start, så det første træk ikke skal vente
   const resumed = loadGame();
   updateModeUi();
   if (resumed) {
     setShownScore(score);
+    trayEl.classList.toggle("help", helpLines > 0);
+    updateSolverStatus(null);
     renderBoard(grid);
+    renderMarks();
     renderHud();
     renderTray(true);
     checkGameOver();
   } else {
     updateCode(gameCode, e => { e.plays += 1; });
+    grid = dealStartBoard(gameCode);
+    renderBoard(grid);
+    renderMarks();
+    revealBoard();
     renderHud();
     dealNewRound();
     saveGame();
   }
+
+  // Varm hjælpeberegningen op, mens intet sker, så den er hurtig første gang den bruges
+  // Én beregning ad gangen og kun i ledige øjeblikke, så den aldrig forsinker et træk.
+  const whenIdle = window.requestIdleCallback || (fn => setTimeout(fn, 200));
+  const warmUp = left => whenIdle(() => {
+    if (!dragState) dealHelpTrio(0x3C7E00FF, 0x0F3300F7, "varm", left);
+    if (left > 1) warmUp(left - 1);
+  });
+  setTimeout(() => warmUp(4), 700);
 
   // Udfordringslink: ?kode=KAT42. Der spørges først, så et igangværende spil ikke slettes.
   try {
