@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="dk.blockblastfair.app"
-    android:versionCode="200"
-    android:versionName="1.10.0">
+    package="io.github.mrdahl.blokfirkant"
+    android:versionCode="210"
+    android:versionName="1.11.0">
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
     <!-- Kun vibration. Bevidst ingen INTERNET-tilladelse. -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <application
-        android:label="Block Blast Fair"
+        android:label="BlokFirkant"
         android:icon="@mipmap/ic_launcher"
         android:theme="@style/AppTheme"
         android:allowBackup="true">

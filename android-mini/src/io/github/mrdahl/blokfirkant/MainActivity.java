@@ -1,4 +1,4 @@
-package dk.blockblastfair.app;
+package io.github.mrdahl.blokfirkant;
 
 import android.app.Activity;
 import android.content.Intent;

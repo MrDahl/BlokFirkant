@@ -6,10 +6,10 @@
 <meta name="theme-color" content="#0e1117">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Block Blast Fair</title>
+<title>BlokFirkant</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="./icon-maskable-512.png">
 <style>
   :root {
     --bg: #0e1117;
@@ -100,22 +100,7 @@
     min-width: 0;
   }
 
-  .brand-logo {
-    width: 28px;
-    height: 28px;
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 3px;
-    flex-shrink: 0;
-  }
-  .brand-logo span {
-    border-radius: 4px;
-    display: block;
-  }
-  .brand-logo span:nth-child(1) { background: #38bdf8; }
-  .brand-logo span:nth-child(2) { background: #fbbf24; }
-  .brand-logo span:nth-child(3) { background: #34d399; }
-  .brand-logo span:nth-child(4) { background: #263147; }
+  .brand-logo { width: 30px; height: 30px; flex-shrink: 0; }
 
   .brand-title {
     font-size: 16px;
@@ -1177,6 +1162,7 @@
     color: var(--text-dim);
     text-align: left;
   }
+  .credit { margin: 2px 0 14px; font-size: 12px; color: var(--text-dim); text-align: center; }
   #menuCloseBtn {
     position: sticky;
     bottom: 14px;
@@ -1264,9 +1250,9 @@
   <header class="header">
     <div class="top-row">
       <div class="brand">
-        <div class="brand-logo" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <img class="brand-logo" alt="" src="data:image/png;base64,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">
         <div>
-          <div class="brand-title">Block Blast</div>
+          <div class="brand-title">BlokFirkant</div>
           <div id="brandSub" class="brand-sub">Fair &amp; reklamefri</div>
         </div>
       </div>
@@ -1401,6 +1387,7 @@
     </div>
     <div class="menu-label">Brikdesign</div>
     <div id="skinGrid" class="skin-grid"></div>
+    <p class="credit">Lavet af Marc Sonne Dahl</p>
     <button id="menuCloseBtn" class="btn-main" type="button">Færdig</button>
   </div>
 </div>
@@ -1462,7 +1449,7 @@
   if (!DRAG_GAINS.includes(dragGain)) dragGain = 1.4;
 
   // ---------------------------------------------------------------------------
-  // 2. Palette & 37 klassiske Block Blast brikker
+  // 2. Palette & 37 klassiske blokbrikker
   // ---------------------------------------------------------------------------
   // Brikdesigns: [id, navn, farverne 1-8]. Udseendet står i CSS under [data-skin="id"].
   const SKINS = [
@@ -3927,7 +3914,7 @@
   playAgainBtn.addEventListener("click", () => resetGame());
 
   shareBtn.addEventListener("click", async () => {
-    let text = `Jeg fik ${score.toLocaleString("da-DK")} point i Block Blast Fair med koden ${gameCode}`
+    let text = `Jeg fik ${score.toLocaleString("da-DK")} point i BlokFirkant med koden ${gameCode}`
       + ` (forsøg ${lastAttempt}, fortrudt ${undosUsed})` + ". Kan du slå det?";
     // Et link giver kun mening, når spillet ligger på en rigtig adresse (ikke APK eller lokal fil)
     if (location.protocol === "https:" && location.hostname !== "localhost" && window.top === window) {

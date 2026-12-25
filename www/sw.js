@@ -1,4 +1,4 @@
-const CACHE_NAME = "block-blast-fair-v15";
+const CACHE_NAME = "blokfirkant-v1";
 const ASSETS = [
   "./",
   "./index.html",

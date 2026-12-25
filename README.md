@@ -1,4 +1,6 @@
-# Block Blast Fair
+<img src="assets/logo.png" width="120" alt="BlokFirkants logo: et B bygget af farvede klodser">
+
+# BlokFirkant
 
 Et gratis blokspil på dansk uden reklamer, sporing eller konto. Virker offline i browseren og som Android-app.
 
@@ -12,8 +14,8 @@ Et gratis blokspil på dansk uden reklamer, sporing eller konto. Virker offline 
 
 ## Hent og spil
 
-- **Android:** Hent [`block-blast-fair.apk`](https://github.com/MrDahl/BlockBlastFair/raw/main/apk/block-blast-fair.apk), og åbn den på telefonen. Kræver Android 7 eller nyere. Appen har ingen internet-tilladelse.
-- **Browser:** Hent [`block-blast-fair.html`](https://github.com/MrDahl/BlockBlastFair/blob/main/block-blast-fair.html) med download-knappen på filens side, og åbn den. Hele spillet er i den ene fil.
+- **Android:** Hent [`blokfirkant.apk`](../../raw/main/apk/blokfirkant.apk), og åbn den på telefonen. Kræver Android 7 eller nyere. Appen har ingen internet-tilladelse.
+- **Browser:** Hent [`blokfirkant.html`](blokfirkant.html) med download-knappen på filens side, og åbn den. Hele spillet er i den ene fil.
 
 ## Hvad betyder "fair"?
 
@@ -88,12 +90,13 @@ Spillet er ren HTML, CSS og JavaScript uden afhængigheder.
 | Sti | Indhold |
 |---|---|
 | `www/` | Webudgaven med manifest og service worker, så den kan installeres og bruges offline |
-| `block-blast-fair.html` | Samme spil som én fil uden manifest og service worker |
+| `blokfirkant.html` | Samme spil som én fil uden manifest og service worker |
 | `android-mini/` | Lille Android-skal og `build.sh`, der bygger APK'en |
 | `apk/` | Den færdige, signerede APK |
+| `assets/` | Logoet som SVG og PNG med transparent baggrund |
 | `package.json`, `capacitor.config.json` | Alternativ opsætning med Capacitor |
 
-Ændrer du spillet i `www/index.html`, så opdatér også `block-blast-fair.html`, og hæv `CACHE_NAME` i `www/sw.js`. Hæv `SEED_RULES`, hvis brikker, vægte eller uddeling ændres.
+Ændrer du spillet i `www/index.html`, så opdatér også `blokfirkant.html`, og hæv `CACHE_NAME` i `www/sw.js`. Hæv `SEED_RULES`, hvis brikker, vægte eller uddeling ændres.
 
 **Byg APK'en** på Ubuntu:
 
@@ -110,5 +113,7 @@ Hæv `versionCode` i `android-mini/AndroidManifest.xml` ved hver ny version. And
 ## Licens
 
 Copyright 2026 Marc Sonne Dahl. Udgivet under [Apache License 2.0](LICENSE).
+
+Spillet hed tidligere Block Blast Fair. Appen har fået nyt app-id, så den gamle app kan ikke opdateres og skal afinstalleres for sig.
 
 Et uafhængigt hobbyprojekt inspireret af Block Blast. Det er ikke lavet af, støttet af eller forbundet med udgiveren af Block Blast. Licensen giver ingen ret til andres navne eller varemærker.

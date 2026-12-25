@@ -1,6 +1,6 @@
 {
-  "appId": "dk.blockblastfair.app",
-  "appName": "Block Blast Fair",
+  "appId": "io.github.mrdahl.blokfirkant",
+  "appName": "BlokFirkant",
   "webDir": "www",
   "backgroundColor": "#0e1117",
   "server": {
