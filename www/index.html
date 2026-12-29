@@ -1162,6 +1162,22 @@
     color: var(--text-dim);
     text-align: left;
   }
+  .update-btn {
+    width: 100%;
+    margin-top: 9px;
+    min-height: 42px;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--cell-empty);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .update-btn.ready { border-color: var(--accent); color: var(--accent); }
+  .update-btn:disabled { opacity: 0.6; }
+  .update-text { margin: 7px 0 12px; font-size: 12px; line-height: 1.45; color: var(--text-dim); text-align: center; }
   .credit { margin: 2px 0 14px; font-size: 12px; color: var(--text-dim); text-align: center; }
   #menuCloseBtn {
     position: sticky;
@@ -1387,6 +1403,11 @@
     </div>
     <div class="menu-label">Brikdesign</div>
     <div id="skinGrid" class="skin-grid"></div>
+    <div id="updateBox" hidden>
+      <div class="menu-label">Opdatering</div>
+      <button id="updateBtn" class="update-btn" type="button">Søg efter opdatering</button>
+      <p id="updateText" class="update-text" role="status"></p>
+    </div>
     <p class="credit">Lavet af Marc Sonne Dahl</p>
     <button id="menuCloseBtn" class="btn-main" type="button">Færdig</button>
   </div>
@@ -3849,6 +3870,60 @@
     cancelDrag(false);
     menuModal.classList.add("open");
   });
+  // Opdatering findes kun i APK-udgaven. GitHub spørges udelukkende, når der trykkes på knappen.
+  const UPDATE_REPO = "MrDahl/BlokFirkant";
+  const updateBtn = document.getElementById("updateBtn");
+  const updateText = document.getElementById("updateText");
+  const appVersion = window.AndroidApp && window.AndroidApp.version ? window.AndroidApp.version() : "";
+  let updateUrl = "";
+
+  function isNewer(a, b) {
+    const x = a.split(".").map(Number), y = b.split(".").map(Number);
+    for (let i = 0; i < 3; i++) {
+      if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+    }
+    return false;
+  }
+
+  async function findUpdate() {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 12000);
+    try {
+      const res = await fetch(`https://api.github.com/repos/${UPDATE_REPO}/releases/latest`, { signal: stop.signal, cache: "no-store" });
+      if (!res.ok) return "GitHub svarer ikke lige nu. Prøv igen senere.";
+      const release = await res.json();
+      const version = (/^v?(\d+(?:\.\d+){1,2})$/.exec(release.tag_name) || [])[1];
+      if (!version) return "Kunne ikke læse svaret fra GitHub. Prøv igen senere.";
+      if (!isNewer(version, appVersion)) return `Du har den nyeste version (${appVersion}).`;
+      const apk = (release.assets || []).find(a => a.name.endsWith(".apk") &&
+        a.browser_download_url.startsWith(`https://github.com/${UPDATE_REPO}/releases/download/`));
+      if (!apk) return `Version ${version} er på vej, men filen er ikke klar endnu.`;
+      updateUrl = apk.browser_download_url;
+      return `Version ${version} er klar. Du har ${appVersion}. Åbn filen, når den er hentet. Din rekord bliver.`;
+    } catch (e) {
+      return "Ingen forbindelse til GitHub. Tjek internettet, og prøv igen.";
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  if (appVersion) {
+    document.getElementById("updateBox").hidden = false;
+    updateText.textContent = `Du har version ${appVersion}.`;
+    updateBtn.addEventListener("click", async () => {
+      if (updateUrl) {
+        if (!window.AndroidApp.download(updateUrl)) updateText.textContent = "Kunne ikke åbne browseren.";
+        return;
+      }
+      updateBtn.disabled = true;
+      updateText.textContent = "Spørger GitHub…";
+      updateText.textContent = await findUpdate();
+      updateBtn.disabled = false;
+      updateBtn.classList.toggle("ready", !!updateUrl);
+      updateBtn.textContent = updateUrl ? "Hent opdatering" : "Søg efter opdatering";
+    });
+  }
+
   document.getElementById("menuCloseBtn").addEventListener("click", () => menuModal.classList.remove("open"));
   menuModal.addEventListener("click", e => { if (e.target === menuModal) menuModal.classList.remove("open"); });
 

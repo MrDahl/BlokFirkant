@@ -1,6 +1,6 @@
 {
   "name": "blokfirkant",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "private": true,
   "description": "Gratis og reklamefrit blokspil på dansk. Alternativ Android-opsætning med Capacitor.",
   "scripts": {

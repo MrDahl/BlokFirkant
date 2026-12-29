@@ -1,7 +1,10 @@
 package io.github.mrdahl.blokfirkant;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.webkit.JavascriptInterface;
@@ -9,9 +12,10 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
-/** Viser spillet, som ligger inde i APK'en. Intet hentes fra nettet. */
+/** Viser spillet, som ligger inde i APK'en. Nettet bruges kun, når spilleren søger efter en opdatering. */
 public class MainActivity extends Activity {
     private static final String GAME = "file:///android_asset/index.html";
+    private static final String DOWNLOADS = "https://github.com/MrDahl/BlokFirkant/releases/download/";
     private WebView web;
 
     @Override
@@ -66,6 +70,27 @@ public class MainActivity extends Activity {
     }
 
     private final class Bridge {
+        @JavascriptInterface
+        public String version() {
+            try {
+                return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            } catch (PackageManager.NameNotFoundException e) {
+                return "";
+            }
+        }
+
+        /** Åbner APK'en i browseren. Android tjekker signaturen, når den installeres. */
+        @JavascriptInterface
+        public boolean download(String url) {
+            if (url == null || !url.startsWith(DOWNLOADS)) return false;
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                return true;
+            } catch (ActivityNotFoundException e) {
+                return false;
+            }
+        }
+
         @JavascriptInterface
         public void share(final String text) {
             runOnUiThread(new Runnable() {

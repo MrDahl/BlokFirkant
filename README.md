@@ -14,7 +14,7 @@ Et gratis blokspil på dansk uden reklamer, sporing eller konto. Virker offline 
 
 ## Hent og spil
 
-- **Android:** Hent [`blokfirkant.apk`](../../raw/main/apk/blokfirkant.apk), og åbn den på telefonen. Kræver Android 7 eller nyere. Appen har ingen internet-tilladelse.
+- **Android:** Hent [`blokfirkant.apk`](../../raw/main/apk/blokfirkant.apk), og åbn den på telefonen. Kræver Android 7 eller nyere. Appen bruger kun internettet, når du selv trykker på "Søg efter opdatering" i menuen. Så spørger den GitHub efter den nyeste udgivelse og åbner filen i browseren.
 - **Browser:** Hent [`blokfirkant.html`](blokfirkant.html) med download-knappen på filens side, og åbn den. Hele spillet er i den ene fil.
 
 ## Hvad betyder "fair"?
